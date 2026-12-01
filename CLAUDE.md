@@ -77,6 +77,10 @@ Packages inside `app/`: `room/` (engine), `store/` (SQLite), `auth/` (sign-in, a
 4. Before saying a step is done, run what CI runs: `pytest`, `ruff check .`, `ruff format --check .` and `(cd frontend && npm run check)`. After front-end changes, also run the browser tests in Firefox and WebKit (`pytest tests/e2e --browser firefox`, then `webkit`).
 5. Tick the boxes in `docs/build-plan.md` as cases pass.
 6. If the design is silent or wrong, stop and ask. When the owner decides, update `docs/design.md` in the same change.
+7. Scheduled or unattended runs notify the owner only through the `notify-owner` skill (TITLE, REPORT,
+   HEADLINES, PRIORITY, REPORT_PATH, PUSH): save the report to a local file first, push only when there is
+   something to act on, and keep headlines generic (no names, emails, secrets or quotes). Never improvise
+   another channel; if the skill is missing, say so in the report.
 
 `/next-step` picks up the next unfinished step and follows this routine.
 
