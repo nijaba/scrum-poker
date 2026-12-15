@@ -17,7 +17,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlencode
 
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from app.jira.jql_subset import jql_matcher
 
@@ -26,6 +26,12 @@ SITE = {"id": CLOUD_ID, "name": "shop", "url": "https://shop.atlassian.net"}
 ESTIMATE_FIELD = "customfield_10016"
 ACCOUNT = {"account_id": "acc-owner", "email": "owner@example.com", "name": "Olive Owner"}
 PAGE_LIMIT = 50  # the backlog never returns more than this per page, like Jira
+# Jira's standard priorities, in their configured order, highest first.
+PRIORITIES = [
+    {"id": str(i), "name": name}
+    for i, name in enumerate(["Highest", "High", "Medium", "Low", "Lowest"], start=1)
+]
+PRIORITY_IDS = {p["name"]: p["id"] for p in PRIORITIES}
 
 
 def _issue(ticket: dict[str, Any], index: int) -> dict[str, Any]:
@@ -41,7 +47,10 @@ def _issue(ticket: dict[str, Any], index: int) -> dict[str, Any]:
             "summary": ticket.get("summary", ""),
             "reporter": {"displayName": ticket["reporter"]} if ticket.get("reporter") else None,
             "issuetype": _issue_type(ticket.get("type") or "Story"),
-            "priority": {"name": ticket.get("priority") or "Medium"},
+            "priority": {
+                "id": PRIORITY_IDS.get(ticket.get("priority") or "Medium", "99"),
+                "name": ticket.get("priority") or "Medium",
+            },
             "labels": list(ticket.get("labels") or []),
             "description": description,
             "epic": {"name": epic} if epic else None,
@@ -103,6 +112,9 @@ class FakeAtlassian:
         self.last_jql: str | None = None  # the jql the last backlog request sent, if any
         self.last_fields = ""  # the fields the last backlog request asked for
         self.fail_writes: str | None = None  # when set, Jira rejects writes with this message
+        self.priority_permission = True  # False: the token lacks read:priority:jira
+        self.rank_calls: list[dict[str, Any]] = []  # the rank calls Jira accepted
+        self.fail_rank_after: int | None = None  # refuse rank calls once this many went through
         self.access_ttl = 3600
         self.codes: dict[str, str] = {}  # code -> redirect_uri
         self.access_tokens: dict[str, float] = {}  # token -> expiry
@@ -287,6 +299,48 @@ class FakeAtlassian:
             if "renderedFields" not in expand:
                 page = [{k: v for k, v in i.items() if k != "renderedFields"} for i in page]
             return {"startAt": startAt, "maxResults": size, "total": len(issues), "issues": page}
+
+        @app.get("/api/ex/jira/{cloud_id}/rest/api/3/priority/search")
+        async def priorities(
+            cloud_id: str,
+            startAt: int = 0,  # noqa: N803
+            maxResults: int = 50,  # noqa: N803
+            authorization: str | None = Header(None),
+        ):
+            self._check(authorization)
+            if not self.priority_permission:
+                message = "Unauthorized; scope does not match"
+                return JSONResponse({"code": 401, "message": message}, status_code=401)
+            page = PRIORITIES[startAt : startAt + maxResults]
+            last = startAt + len(page) >= len(PRIORITIES)
+            return {"startAt": startAt, "maxResults": maxResults, "isLast": last, "values": page}
+
+        @app.put("/api/ex/jira/{cloud_id}/rest/agile/1.0/issue/rank")
+        async def rank(cloud_id: str, request: Request, authorization: str | None = Header(None)):
+            self._check(authorization)
+            body = await request.json()
+            if self.fail_rank_after is not None and len(self.rank_calls) >= self.fail_rank_after:
+                message = "Rank refused by the fake Jira."
+                return JSONResponse({"errorMessages": [message], "errors": {}}, status_code=400)
+            moving = list(body.get("issues") or [])
+            if not moving or len(moving) > 50:
+                return JSONResponse({"errorMessages": ["1 to 50 issues."]}, status_code=400)
+            after, before = body.get("rankAfterIssue"), body.get("rankBeforeIssue")
+            for board in self.boards.values():
+                issues = board["issues"]
+                keys = [i["key"] for i in issues]
+                if not set(moving) <= set(keys):
+                    continue
+                by_key = {i["key"]: i for i in issues}
+                rest = [k for k in keys if k not in moving]
+                anchor = after or before
+                if anchor not in rest:
+                    return JSONResponse({"errorMessages": ["Bad anchor."]}, status_code=400)
+                at = rest.index(anchor) + (1 if after else 0)
+                rest[at:at] = moving
+                board["issues"] = [by_key[k] for k in rest]
+            self.rank_calls.append(body)
+            return Response(status_code=204)
 
         @app.put("/api/ex/jira/{cloud_id}/rest/agile/1.0/issue/{key}/estimation")
         async def estimate(

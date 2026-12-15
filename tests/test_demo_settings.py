@@ -158,3 +158,24 @@ def test_dr22_sub_tasks_stand_in_their_parents_place():
         }
     assert tickets[0]["parent"] is None
     assert all(t.get("parent") is None for t in load())
+
+
+# SP-06: a demo room sorts its own copy of the sample backlog.
+
+
+def test_sp06_a_demo_room_sorts_its_sample_backlog_by_the_standard_priorities():
+    backlog = DemoBacklog(QueueFilter)
+    before = [t["key"] for t in backlog.tickets]
+
+    count = backlog.sort(QueueFilter())  # sort_by_priority's sync core
+
+    after = [t["key"] for t in backlog.tickets]
+    order = {"Highest": 0, "High": 1, "Medium": 2, "Low": 3, "Lowest": 4}
+    shown = backlog.backlog(QueueFilter())
+    levels = [order[t["priority"]] for t in shown]
+    assert levels == sorted(levels)
+    assert count == sum(a != b for a, b in zip(before, after, strict=True)) > 0
+    # Tickets the filter leaves out (the epic, the sub-tasks, ...) keep their places.
+    for key in ("SHOP-151", "SHOP-152", "SHOP-153", "SHOP-154", "SHOP-155"):
+        assert after.index(key) == before.index(key)
+    assert backlog.sort(QueueFilter()) == 0

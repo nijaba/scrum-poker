@@ -46,6 +46,7 @@ ATLASSIAN_SCOPES = (
     "read:project:jira",
     "read:issue-details:jira",
     "write:issue:jira-software",
+    "read:priority:jira",  # from 2.0.0: sorting by priority
     "read:me",
     "offline_access",
 )

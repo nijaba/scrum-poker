@@ -124,7 +124,8 @@ export type ServerMessage =
   | ServerError
   | { type: "check_in" }
   | { type: "moved"; slug: string }
-  | { type: "deleted" };
+  | { type: "deleted" }
+  | { type: "notice"; message: string };
 
 export interface Player {
   id: string;

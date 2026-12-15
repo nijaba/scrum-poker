@@ -16,6 +16,7 @@ export class RoomConnection {
   snapshot = $state<Snapshot | null>(null);
   status = $state<Status>("connecting");
   error = $state<string | null>(null);
+  notice = $state<string | null>(null); // a facilitator's own news, such as a finished sort
   ended = $state<Ended>(null);
   slug = $state("");
   /** Set when the room refused this browser's name because someone else holds it. */
@@ -29,6 +30,7 @@ export class RoomConnection {
   #timer: ReturnType<typeof setTimeout> | null = null;
   #closed = false;
   #errorTimer: ReturnType<typeof setTimeout> | null = null;
+  #noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(slug: string) {
     this.slug = slug;
@@ -100,6 +102,10 @@ export class RoomConnection {
       this.nameTaken = message.message;
     } else if (message.type === "error") {
       this.#showError(message.message);
+    } else if (message.type === "notice") {
+      this.notice = message.message;
+      if (this.#noticeTimer) clearTimeout(this.#noticeTimer);
+      this.#noticeTimer = setTimeout(() => (this.notice = null), 8000);
     }
   }
 

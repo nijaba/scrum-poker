@@ -18,6 +18,7 @@ from app.config import AtlassianConfig, Settings
 from app.jira.crypto import TokenCipher
 from app.jira.html import clean, from_text
 from app.room.ports import BacklogError, Clock, PointsWriteError
+from app.room.priority_sort import moved, rank_calls, sorted_order
 from app.room.queue_filter import QueueFilter, in_parents_place
 from app.store.rooms import RoomRecord, RoomStore
 
@@ -34,6 +35,10 @@ MESSAGES = {
     "jira_board_missing": "Jira cannot find the room's board. The owner can choose another one.",
     "jira_unreachable": "Could not reach Jira. Try again.",
     "jira_denied": "Jira did not grant access. Try connecting again.",
+    "jira_priority_permission": (
+        "Sorting by priority needs a newer Jira permission."
+        " The room's owner or a co-owner needs to connect Jira again in the room settings."
+    ),
 }
 
 BACKLOG_PAGE = 50
@@ -270,6 +275,75 @@ class JiraService:
                 break
         return in_parents_place(order, tickets, listed)
 
+    async def priorities(self, slug: str, cloud_id: str) -> list[dict[str, Any]]:
+        """Jira's priorities in the order Jira gives them, highest first. A connection made
+        before 2.0.0 lacks the scope for this; Jira then refuses the token."""
+        url = f"{self.config.api_url}/ex/jira/{cloud_id}/rest/api/3/priority/search"
+        found: list[dict[str, Any]] = []
+        for _ in range(MAX_PAGES):
+            try:
+                response, _ = await self._request(
+                    slug, "GET", url, params={"startAt": len(found), "maxResults": 100}
+                )
+            except JiraError as err:
+                if err.code == "jira_reconnect":
+                    raise JiraError("jira_priority_permission") from err
+                raise
+            if response.status_code in (401, 403):
+                raise JiraError("jira_priority_permission")
+            _check(response)
+            data = response.json()
+            values = data.get("values") or []
+            found.extend(values)
+            if data.get("isLast", True) or not values:
+                break
+        return found
+
+    async def sort_by_priority(self, slug: str) -> int:
+        """Sort the room's tickets in Jira by priority, among the places they hold, and say
+        how many moved (design.md, "Sorting by priority")."""
+        record = await asyncio.to_thread(self.store.get, slug)
+        if record is None or not record.jira.connected:
+            raise JiraError("jira_not_connected")
+        jira = record.jira
+        if not jira.has_board:
+            raise JiraError("jira_no_board")
+        levels = await self.priorities(slug, jira.cloud_id)
+        by_id = {p.get("id"): i for i, p in enumerate(levels) if p.get("id")}
+        by_name = {p.get("name"): i for i, p in enumerate(levels) if p.get("name")}
+        tickets = await self.backlog(slug)
+        chosen = {t["key"] for t in tickets if not t.get("subtask")}  # sub-tasks follow parents
+        priority = {t["key"]: t.get("priority_id") or t.get("priority") for t in tickets}
+
+        def level(key: str) -> int:
+            value = priority.get(key)
+            return by_id.get(value, by_name.get(value, len(levels)))
+
+        site = self._site(jira.cloud_id)
+        order: list[str] = []
+        for _ in range(MAX_PAGES):
+            response, _ = await self._request(
+                slug,
+                "GET",
+                f"{site}/board/{jira.board_id}/backlog",
+                params={"startAt": len(order), "maxResults": BACKLOG_PAGE, "fields": "issuetype"},
+            )
+            _check(response, missing="jira_board_missing")
+            data = response.json()
+            issues = data.get("issues", [])
+            order.extend(i["key"] for i in issues)
+            if not issues or len(order) >= data.get("total", len(order)):
+                break
+        new = sorted_order(order, chosen, level)
+        for call in rank_calls(order, new, chosen):
+            body: dict[str, Any] = {"issues": list(call.issues)}
+            body["rankAfterIssue" if call.after else "rankBeforeIssue"] = call.after or call.before
+            response, _ = await self._request(slug, "PUT", f"{site}/issue/rank", json=body)
+            if response.status_code == 207:
+                raise JiraError("jira_rejected", _rank_failures(response))
+            _check(response)
+        return moved(order, new)
+
     async def write_points(self, slug: str, key: str, points: float) -> None:
         record = await asyncio.to_thread(self.store.get, slug)
         if record is None or not record.jira.connected:
@@ -305,6 +379,12 @@ class JiraRooms:
         except JiraError as err:
             raise PointsWriteError(err.message, err.code) from err
 
+    async def sort_by_priority(self, slug: str) -> int:
+        try:
+            return await self.service.sort_by_priority(slug)
+        except JiraError as err:
+            raise BacklogError(err.message, err.code) from err
+
 
 def _bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}", "Accept": "application/json"}
@@ -318,6 +398,20 @@ def _check(response: httpx2.Response, missing: str | None = None) -> None:
     if response.status_code in (400, 403, 404):
         raise JiraError("jira_rejected", _jira_message(response))
     raise JiraError("jira_error", f"Jira answered unexpectedly ({response.status_code}).")
+
+
+def _rank_failures(response: httpx2.Response) -> str:
+    """Jira's per-issue errors from a 207 answer to a rank call."""
+    try:
+        entries = response.json().get("entries") or []
+    except (ValueError, AttributeError):
+        entries = []
+    errors = [
+        f"{e.get('issueKey') or e.get('issueId')}: {' '.join(e.get('errors') or [])}"
+        for e in entries
+        if (e.get("status") or 200) >= 300
+    ]
+    return "Jira did not rank every ticket. " + "; ".join(errors)
 
 
 def _jira_message(response: httpx2.Response) -> str:
@@ -395,7 +489,8 @@ def _ticket(
         epic = parent_fields.get("summary")
     points = fields.get(field) if field else None
     above = None
-    if _is_subtask(fields.get("issuetype") or {}) and parent.get("key"):
+    subtask = _is_subtask(fields.get("issuetype") or {})
+    if subtask and parent.get("key"):
         above = {
             "key": parent["key"],
             "summary": parent_fields.get("summary") or "",
@@ -407,6 +502,7 @@ def _ticket(
         "type": (fields.get("issuetype") or {}).get("name"),
         "status": (fields.get("status") or {}).get("name"),
         "priority": (fields.get("priority") or {}).get("name"),
+        "priority_id": (fields.get("priority") or {}).get("id"),
         "epic": epic,
         "reporter": (fields.get("reporter") or {}).get("displayName") or None,
         "labels": fields.get("labels") or [],
@@ -414,5 +510,6 @@ def _ticket(
         "story_points": points if isinstance(points, int | float) else None,
         "url": f"{site_url}/browse/{issue['key']}" if site_url else None,
         "parent": above,  # a sub-task's parent, shown on its card
+        "subtask": subtask,
         "rank": rank,
     }

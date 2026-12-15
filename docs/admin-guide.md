@@ -71,6 +71,7 @@ You can enable Google, GitHub or both. With neither, nobody can sign in.
    - `read:project:jira`
    - `read:issue-details:jira`
    - `write:issue:jira-software`
+   - `read:priority:jira` (from 2.0.0, to sort by priority)
    - `read:me`
 
    The app also requests `offline_access` itself, for refresh tokens.
@@ -207,6 +208,12 @@ cd deploy && docker compose --env-file ../.env up -d --build
 
 To roll back, check out the previous release and run the same command. `/healthz` reports
 the version running, and so does the footer of every page.
+
+**Upgrading to 2.0.0 from 1.x.** 2.0.0 asks Jira for one more scope, `read:priority:jira`, to
+sort a room's tickets by priority. Before you upgrade, add it to your app in the Atlassian
+developer console (**Permissions**, Jira API): otherwise connecting Jira fails once 2.0.0 runs.
+Rooms connected before keep working; only **Sort by priority** asks their owner or a co-owner
+to connect Jira again, so Jira grants the new scope.
 
 Rooms, settings, delegates and Jira connections are kept. People in a room at the time see
 "Reconnecting…", and their page reconnects by itself once the app is back, but cards on the

@@ -16,7 +16,11 @@ from typing import Any
 
 from app.jira.jql_subset import FIELDS_TEXT, jql_matcher
 from app.room.ports import BacklogError
+from app.room.priority_sort import moved, sorted_order
 from app.room.queue_filter import QueueFilter, in_parents_place
+
+# Jira's standard priorities, highest first: the demo's pretend Jira uses no others.
+STANDARD_PRIORITIES = {"Highest": 0, "High": 1, "Medium": 2, "Low": 3, "Lowest": 4}
 
 SAMPLE_BACKLOG = [
     {
@@ -294,6 +298,20 @@ class DemoBacklog:
             shown["url"] = None
             found.append(shown)
         return in_parents_place(order, found, listed)
+
+    def sort(self, chosen: QueueFilter) -> int:
+        """Sort the tickets this filter takes by Jira's standard priorities, among the places
+        they hold, as a real room does in Jira; say how many moved."""
+        order = [t["key"] for t in self.tickets]
+        taken = {t["key"] for t in self.backlog(chosen) if not t.get("parent")}
+        priority = {t["key"]: t.get("priority") for t in self.tickets}
+        new = sorted_order(order, taken, lambda k: STANDARD_PRIORITIES.get(priority[k], 99))
+        by_key = {t["key"]: t for t in self.tickets}
+        self.tickets = [by_key[k] for k in new]
+        return moved(order, new)
+
+    async def sort_by_priority(self, slug: str) -> int:
+        return self.sort(self.current_filter())
 
     async def load_backlog(self, slug: str) -> list[dict[str, Any]]:
         return self.backlog(self.current_filter())

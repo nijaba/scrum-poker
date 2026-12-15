@@ -445,6 +445,9 @@
     {#if room?.error}
       <p class="banner banner-error" role="alert">{room.error}</p>
     {/if}
+    {#if room?.notice}
+      <p class="banner" role="status">{room.notice}</p>
+    {/if}
     {#if snap && !snap.you.seated}
       <p class="banner" role="status">
         {#if snap.check_in_open}

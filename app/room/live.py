@@ -53,6 +53,7 @@ FACILITATOR_COMMANDS = {
     "remove_player",
     "jump",
     "reload_backlog",  # after a failed load, or between tickets to apply a changed filter
+    "sort_by_priority",  # in Jira itself, between tickets; then the backlog reloads
 }
 
 _ids = itertools.count(1)
@@ -411,15 +412,63 @@ class LiveRoom:
         elif kind == "set_auto_reveal":
             room.set_auto_reveal(data.get("on"))
         elif kind == "reload_backlog":
-            if self._backlog_state["state"] == "loading":
-                raise CommandError("backlog_loading", "The backlog is already loading.")
-            # A demo room reloads at any time: its bots vote within seconds, and just vote again.
-            if self._backlog_state["state"] == "ready" and not room.can_reload() and not self.demo:
-                raise CommandError(
-                    "round_in_progress",
-                    "Reload the backlog between tickets, before anyone votes.",
-                )
+            self._check_reload("Reload the backlog")
             return await self._load()
+        elif kind == "sort_by_priority":
+            self._check_reload("Sort by priority")
+            return await self._sort(conn)
+        return True
+
+    def _check_reload(self, what: str) -> None:
+        """Reloading, and sorting, which reloads, happen between tickets."""
+        if self._backlog_state["state"] == "loading":
+            raise CommandError("backlog_loading", "The backlog is already loading.")
+        # A demo room reloads at any time: its bots vote within seconds, and just vote again.
+        if (
+            self._backlog_state["state"] == "ready"
+            and not self._room.can_reload()
+            and not self.demo
+        ):
+            raise CommandError("round_in_progress", f"{what} between tickets, before anyone votes.")
+
+    async def _sort(self, conn: Connection) -> bool:
+        """Sort the room's tickets by priority in Jira, then reload, even after a refusal part
+        way, so the room shows Jira's order as it is."""
+        sorter = getattr(self._backlog, "sort_by_priority", None)
+        if sorter is None:
+            raise CommandError("sort_unavailable", "This room cannot sort its backlog.")
+        failure: BacklogError | None = None
+        count = 0
+        try:
+            count = await sorter(self._record.slug)
+        except BacklogError as err:
+            failure = err
+        except Exception:
+            log.exception("room %s: sorting by priority failed", self.slug)
+            failure = BacklogError("Sorting by priority failed. Try again.", "sort_failed")
+        if failure is not None and failure.code in ("jira_priority_permission", *CONNECTION_CODES):
+            conn.send({"type": "error", "code": failure.code, "message": failure.message})
+            return False  # nothing moved: no reload needed
+        await self._load()
+        if failure is not None:
+            conn.send({"type": "error", "code": failure.code, "message": failure.message})
+        elif count:
+            where = "the demo backlog" if self.demo else "Jira"
+            noun = "ticket" if count == 1 else "tickets"
+            conn.send(
+                {
+                    "type": "notice",
+                    "message": f"Sorted by priority in {where}: {count} {noun} moved.",
+                }
+            )
+        else:
+            where = "the demo backlog" if self.demo else "Jira"
+            conn.send(
+                {
+                    "type": "notice",
+                    "message": f"Already sorted by priority: nothing moved in {where}.",
+                }
+            )
         return True
 
     async def _load(self) -> bool:
