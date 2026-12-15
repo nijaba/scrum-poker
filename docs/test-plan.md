@@ -171,7 +171,7 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 
 | ID | Case | Expected | Level |
 | --- | --- | --- | --- |
-| JC-01 | Owner connects the room to Jira | Consent asks for the seven scopes; the room can list boards | Sandbox |
+| JC-01 | Owner connects the room to Jira | Consent asks for the eight scopes; the room can list boards | Sandbox |
 | JC-02 | Load the backlog | Tickets arrive in Jira's rank order | Sandbox |
 | JC-03 | Backlog mixes estimated and unestimated tickets | Only unestimated tickets enter the queue | Integration |
 | JC-04 | Backlog of 120 tickets | All 120 load, in rank order | Integration |
@@ -216,6 +216,18 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 | QF-14 | Sub-tasks included; a parent none of whose sub-tasks the filter takes, a sub-task whose parent is not in the backlog, and a parent the filter leaves out | The first parent stays as an ordinary ticket; the orphan sub-task comes up at its own rank; the left-out parent's sub-tasks still stand where it stood | Integration |
 | QF-15 | Sub-tasks left out (the default) | Parents stay in the queue and nothing moves | Integration |
 | QF-16 | A sub-task comes up in the room | Its card shows "Part of" its parent, linking to it in Jira | E2E |
+
+### Sorting by priority
+
+| ID | Case | Expected | Level |
+| --- | --- | --- | --- |
+| SP-01 | Sort the room's tickets among other backlog issues, with equal, missing and unknown priorities | Highest priority first in Jira's order; rank order kept among equals; no or unknown priority last; other issues and sub-tasks keep their places; runs already in order are not sent; a sorted backlog sends nothing | Unit |
+| SP-02 | A facilitator sorts a room's backlog | Jira's backlog ends up in that order, in calls of at most 50 issues; the room reloads in the new order; the facilitator learns how many tickets moved | Integration |
+| SP-03 | Sorting once someone has voted, or from a player's connection | Refused, and nothing moves in Jira | Integration |
+| SP-04 | The connection lacks the priority permission, or Jira refuses a rank | The facilitator is told the owner must connect Jira again, or sees Jira's message; the room reloads after a partial sort | Integration |
+| SP-05 | A facilitator sorts in the browser | The dialog warns that Jira is changed with no undo; Cancel changes nothing; Sort in Jira reorders the queue | E2E |
+| SP-06 | A demo room sorts | Its sample backlog is sorted by the standard priorities; nothing is sent anywhere | Unit |
+| SP-07 | Sort a real board | Jira's priority search returns the configured order; the backlog in Jira shows the new order | Sandbox |
 
 ## Auth, rooms and delegates
 

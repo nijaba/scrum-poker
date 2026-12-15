@@ -264,3 +264,15 @@ Design: "Queue filter", "Sub-tasks in place of their parent". Asked for in issue
 - [x] A sub-task's card shows "Part of" its parent, linking to it in Jira
 
 Cases: QF-13 to QF-16, DR-22.
+
+## After step 6: sorting by priority
+
+Design: "Sorting by priority". Asked for in issue #63; the owner decided on 2026-12-15: sort in Jira, after a warning that it cannot be undone; only the room's tickets, among the places they hold; Jira's own priority order, through a new scope, so this is 2.0.0; between tickets, like Reload backlog.
+
+- [ ] Sort the room's tickets in Jira through the rank endpoint, in Jira's priority order
+- [ ] Sort by priority in the facilitator panel, with the warning
+- [ ] Demo rooms sort their own copy
+- [ ] The new scope in the guides, with what self-hosters must do before upgrading
+- [ ] Check on a real board (SP-07)
+
+Cases: SP-01 to SP-07.

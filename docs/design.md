@@ -131,7 +131,8 @@ The app connects through Atlassian OAuth 2.0, and requests go to `api.atlassian.
 | `read:board-scope.admin:jira-software` | Reading the board configuration, which names the estimate field |
 | `read:project:jira` | Listing boards and reading the board configuration |
 | `read:issue-details:jira` | Reading ticket fields |
-| `write:issue:jira-software` | Writing the estimate ([source](https://developer.atlassian.com/cloud/jira/software/oauth-2-authorization-code-grants-3lo-for-apps/)) |
+| `write:issue:jira-software` | Writing the estimate, and ranking tickets when sorting by priority ([source](https://developer.atlassian.com/cloud/jira/software/oauth-2-authorization-code-grants-3lo-for-apps/)) |
+| `read:priority:jira` | Reading Jira's priorities in their configured order, to sort by priority (from 2.0.0) |
 | `read:me` | Showing which Atlassian account the room is connected as |
 | `offline_access` | Getting a refresh token |
 
@@ -166,6 +167,18 @@ The rules above are a default that the room's owner or a co-owner can change, on
 - **A JQL error.** If Jira refuses the extra JQL, the room shows Jira's message where it shows any backlog error, with the code `jira_bad_filter`, and the owner or a co-owner fixes the filter in the settings.
 - **Preview.** The settings page shows how many tickets the filter, as currently set in the form and not yet saved, would put in the queue, and lists the first 50 in rank order with their key, summary, type, status and estimate. It runs only when the owner or a co-owner presses **Preview queue**, through `POST /api/rooms/{slug}/queue-preview`, which only the owner and co-owners may call because it uses the room's Jira connection. It calls the same backlog code the room uses, so the preview and the session cannot disagree.
 - **When a change applies.** A saved filter applies the next time the backlog loads: in a new session, or when a facilitator presses **Reload backlog**. Reload works between tickets, while nobody has voted on the current one, as well as after a failed load. When someone saves a filter that differs from the one the session loaded with, facilitators see "The queue filter changed. Reload the backlog to apply it." next to **Reload backlog**, until a reload applies it. A reload keeps the session's results: confirmed and skipped tickets keep counting and stay in the session summary, and the queue starts at the first ticket that has no result this session.
+
+### Sorting by priority
+
+Decided by the owner on 2026-12-15 (issue #63). A facilitator (the owner, a co-owner or a delegate) can sort the room's tickets by priority in Jira itself, from **Sort by priority** in the facilitator panel. It is allowed when Reload backlog is: between tickets, before anyone votes on the current one, or once the queue is done; demo rooms sort at any time.
+
+- **Warning first.** A dialog says what will happen before anything moves: the board's backlog is reordered in Jira, for everyone who uses the board, and Jira keeps no record of the old order, so it cannot be undone. Only **Sort in Jira** goes ahead; Cancel changes nothing.
+- **Which tickets.** The tickets the room's queue filter takes, its choices and extra JQL included, estimated or not. Sub-tasks never move: they follow their parent. Every other issue in the backlog keeps its place, and the room's tickets are sorted among the places they already hold.
+- **What order.** Jira's own priority order, highest first, read through `GET /rest/api/3/priority/search`, in the order Jira returns it. Among tickets of the same priority, Jira's rank order stays. A ticket with no priority, or one Jira does not list, comes after the others, in rank order.
+- **How.** `PUT /rest/agile/1.0/issue/rank` moves the tickets, at most 50 a call, after the issue just before each run of the room's places (or before the issue just after, at the top of the backlog). A run already in order is not sent, so sorting a sorted backlog changes nothing.
+- **Afterwards.** The room reloads its backlog in the new order, and the facilitator sees how many tickets moved. If Jira refuses part way, the facilitator sees Jira's message, and the room still reloads, so it shows what moved.
+- **Permission.** Reading priorities needs `read:priority:jira`, added in 2.0.0. A room connected before then keeps working for everything else; sorting says that its owner or a co-owner must connect Jira again. Self-hosters add the scope to their Atlassian app before upgrading, or connecting Jira fails.
+- **Demo rooms** sort their own copy of the sample backlog, with Jira's standard order (Highest, High, Medium, Low, Lowest); nothing leaves the server.
 
 ### Writing points
 
