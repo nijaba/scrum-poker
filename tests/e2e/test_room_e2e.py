@@ -229,7 +229,14 @@ def test_jc14_ticket_card_shows_the_ticket_details(table):
 
     link = card.get_by_role("link", name="SHOP-134")
     expect(link).to_have_attribute("href", "https://shop.atlassian.net/browse/SHOP-134")
-    for text in ["Story", "Medium priority", "Epic: Checkout revamp", "checkout", "Ticket 1 of 8"]:
+    for text in [
+        "Story",
+        "Medium priority",
+        "Epic: Checkout revamp",
+        "Reporter: Sam Lee",
+        "checkout",
+        "Ticket 1 of 8",
+    ]:
         expect(card.get_by_text(text, exact=True)).to_be_visible()
     expect(card.get_by_role("heading", name="Order confirmation page redesign")).to_be_visible()
 
@@ -240,6 +247,12 @@ def test_jc14_ticket_card_shows_the_ticket_details(table):
     more.click()
     expect(card.get_by_role("button", name="Show less")).to_be_visible()
     assert description.bounding_box()["height"] > collapsed * 1.5
+
+    # A ticket Jira gives no reporter for shows no reporter chip.
+    fay = table.join("Fay", facilitator=True)
+    fay.press("Skip")
+    expect(card.get_by_text("Ticket 2 of 8")).to_be_visible()
+    expect(card.get_by_text("Reporter:")).to_have_count(0)
 
 
 def test_ar19_a_taken_name_is_refused_and_another_one_joins(table):

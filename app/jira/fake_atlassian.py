@@ -38,6 +38,7 @@ def _issue(ticket: dict[str, Any], index: int) -> dict[str, Any]:
         "key": ticket["key"],
         "fields": {
             "summary": ticket.get("summary", ""),
+            "reporter": {"displayName": ticket["reporter"]} if ticket.get("reporter") else None,
             "issuetype": _issue_type(ticket.get("type") or "Story"),
             "priority": {"name": ticket.get("priority") or "Medium"},
             "labels": list(ticket.get("labels") or []),
@@ -92,6 +93,7 @@ class FakeAtlassian:
         }
         self.writes: list[tuple[str, str, int]] = []  # (issue key, value, board ID)
         self.last_jql: str | None = None  # the jql the last backlog request sent, if any
+        self.last_fields = ""  # the fields the last backlog request asked for
         self.fail_writes: str | None = None  # when set, Jira rejects writes with this message
         self.access_ttl = 3600
         self.codes: dict[str, str] = {}  # code -> redirect_uri
@@ -258,12 +260,14 @@ class FakeAtlassian:
             startAt: int = 0,  # noqa: N803
             maxResults: int = 50,  # noqa: N803
             expand: str = "",
+            fields: str = "",
             jql: str | None = None,
             authorization: str | None = Header(None),
         ):
             self._check(authorization)
             issues = self._board(cloud_id, board_id)["issues"]
             self.last_jql = jql
+            self.last_fields = fields
             if jql:
                 matches = jql_matcher(jql)
                 if matches is None:

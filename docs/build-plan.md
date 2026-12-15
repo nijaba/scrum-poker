@@ -245,3 +245,12 @@ Design: "Ticket card". Asked for by the owner in issue #56 on 2026-12-14.
 - [x] Plain-text http and https addresses in the summary and description become links, in the room and Remote view
 
 Cases: JC-21, JC-22.
+
+## After step 6: the ticket's reporter
+
+Design: "Ticket card". Proposed by a contributor in PR #57; the owner chose the reporter over the creator, shown to everyone in the room, on 2026-12-15.
+
+- [x] The backlog asks Jira for each ticket's reporter; the ticket card shows its display name
+- [ ] Check on a real board that the room's scopes return the reporter (JC-24)
+
+Cases: JC-14, JC-23, JC-24.

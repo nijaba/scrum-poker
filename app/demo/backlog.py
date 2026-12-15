@@ -33,6 +33,7 @@ SAMPLE_BACKLOG = [
     {
         "rank": 2,
         "key": "SHOP-134",
+        "reporter": "Sam Lee",
         "summary": "Order confirmation page redesign",
         "type": "Story",
         "priority": "Medium",
@@ -204,7 +205,7 @@ SAMPLE_BACKLOG = [
 
 # What the room needs of a ticket; the rest describes it for the queue filter.
 ROOM_FIELDS = ("rank", "key", "summary", "type", "priority", "epic", "labels", "description")
-ROOM_FIELDS += ("story_points", "status")
+ROOM_FIELDS += ("reporter", "story_points", "status")
 
 
 def _admitted(ticket: dict[str, Any], chosen: QueueFilter) -> bool:
