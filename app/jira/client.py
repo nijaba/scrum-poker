@@ -276,28 +276,22 @@ class JiraService:
         return in_parents_place(order, tickets, listed)
 
     async def priorities(self, slug: str, cloud_id: str) -> list[dict[str, Any]]:
-        """Jira's priorities in the order Jira gives them, highest first. A connection made
-        before 2.0.0 lacks the scope for this; Jira then refuses the token."""
-        url = f"{self.config.api_url}/ex/jira/{cloud_id}/rest/api/3/priority/search"
-        found: list[dict[str, Any]] = []
-        for _ in range(MAX_PAGES):
-            try:
-                response, _ = await self._request(
-                    slug, "GET", url, params={"startAt": len(found), "maxResults": 100}
-                )
-            except JiraError as err:
-                if err.code == "jira_reconnect":
-                    raise JiraError("jira_priority_permission") from err
-                raise
-            if response.status_code in (401, 403):
-                raise JiraError("jira_priority_permission")
-            _check(response)
-            data = response.json()
-            values = data.get("values") or []
-            found.extend(values)
-            if data.get("isLast", True) or not values:
-                break
-        return found
+        """Jira's priorities in their configured order, highest first, through Get priorities.
+        Atlassian deprecated it, but its replacement, Search priorities, needs the admin scope
+        manage:jira-configuration; this one needs only read:priority:jira. A connection made
+        before 2.0.0 lacks that scope, and Jira then refuses the token."""
+        url = f"{self.config.api_url}/ex/jira/{cloud_id}/rest/api/3/priority"
+        try:
+            response, _ = await self._request(slug, "GET", url)
+        except JiraError as err:
+            if err.code == "jira_reconnect":
+                raise JiraError("jira_priority_permission") from err
+            raise
+        if response.status_code in (401, 403):
+            raise JiraError("jira_priority_permission")
+        _check(response)
+        data = response.json()
+        return data if isinstance(data, list) else []
 
     async def sort_by_priority(self, slug: str) -> int:
         """Sort the room's tickets in Jira by priority, among the places they hold, and say

@@ -300,20 +300,13 @@ class FakeAtlassian:
                 page = [{k: v for k, v in i.items() if k != "renderedFields"} for i in page]
             return {"startAt": startAt, "maxResults": size, "total": len(issues), "issues": page}
 
-        @app.get("/api/ex/jira/{cloud_id}/rest/api/3/priority/search")
-        async def priorities(
-            cloud_id: str,
-            startAt: int = 0,  # noqa: N803
-            maxResults: int = 50,  # noqa: N803
-            authorization: str | None = Header(None),
-        ):
+        @app.get("/api/ex/jira/{cloud_id}/rest/api/3/priority")
+        async def priorities(cloud_id: str, authorization: str | None = Header(None)):
             self._check(authorization)
             if not self.priority_permission:
                 message = "Unauthorized; scope does not match"
                 return JSONResponse({"code": 401, "message": message}, status_code=401)
-            page = PRIORITIES[startAt : startAt + maxResults]
-            last = startAt + len(page) >= len(PRIORITIES)
-            return {"startAt": startAt, "maxResults": maxResults, "isLast": last, "values": page}
+            return PRIORITIES
 
         @app.put("/api/ex/jira/{cloud_id}/rest/agile/1.0/issue/rank")
         async def rank(cloud_id: str, request: Request, authorization: str | None = Header(None)):
