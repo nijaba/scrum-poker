@@ -43,6 +43,16 @@
     {#if ticket.type}<span class="chip">{ticket.type}</span>{/if}
     {#if ticket.priority}<span class="chip">{ticket.priority} priority</span>{/if}
     {#if ticket.epic}<span class="chip">Epic: {ticket.epic}</span>{/if}
+    {#if ticket.parent}
+      {@const label = `Part of ${ticket.parent.key}: ${ticket.parent.summary}`}
+      {#if ticket.parent.url}
+        <a class="chip parent" href={ticket.parent.url} target="_blank" rel="noopener noreferrer"
+          >{label}</a
+        >
+      {:else}
+        <span class="chip parent">{label}</span>
+      {/if}
+    {/if}
     {#if ticket.reporter}<span class="chip">Reporter: {ticket.reporter}</span>{/if}
     {#each ticket.labels as label (label)}<span class="chip chip-outline">{label}</span>{/each}
     <span class="position">Ticket {queue.position} of {queue.length}</span>
@@ -98,6 +108,13 @@
     background: var(--chip);
     font-size: 13px;
     color: var(--text-2);
+  }
+  .parent {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  a.chip {
+    color: var(--link);
   }
   .chip-outline {
     background: none;

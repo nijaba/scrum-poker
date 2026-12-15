@@ -2,9 +2,9 @@
 """The demo rooms' sample backlog: made-up tickets in Jira rank order, in the shape the
 room expects from Jira. Each demo room works on its own copy, through its queue filter.
 
-The first twelve are the tests' fake backlog (tests/fixtures/fake_backlog.json). The last four
-exist for the queue filter (design.md, "Demo rooms"): an epic, a sub-task, a ticket in progress
-and one resolved as Won't Do, which the default filter leaves out.
+The first twelve are the tests' fake backlog (tests/fixtures/fake_backlog.json). The last five
+exist for the queue filter (design.md, "Demo rooms"): an epic, two sub-tasks of SHOP-136, a
+ticket in progress and one resolved as Won't Do, which the default filter leaves out.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any
 
 from app.jira.jql_subset import FIELDS_TEXT, jql_matcher
 from app.room.ports import BacklogError
-from app.room.queue_filter import QueueFilter
+from app.room.queue_filter import QueueFilter, in_parents_place
 
 SAMPLE_BACKLOG = [
     {
@@ -45,6 +45,7 @@ SAMPLE_BACKLOG = [
     {
         "rank": 3,
         "key": "SHOP-136",
+        "subtasks": ["SHOP-152", "SHOP-155"],
         "summary": "Promo code field validation",
         "type": "Bug",
         "priority": "High",
@@ -170,6 +171,7 @@ SAMPLE_BACKLOG = [
         "summary": "Unit tests for the promo code parser",
         "type": "Sub-task",
         "kind": "subtask",
+        "parent": "SHOP-136",
         "priority": "Medium",
         "epic": "Checkout revamp",
         "labels": ["checkout"],
@@ -178,6 +180,19 @@ SAMPLE_BACKLOG = [
     },
     {
         "rank": 15,
+        "key": "SHOP-155",
+        "summary": "Error messages for expired and unknown codes",
+        "type": "Sub-task",
+        "kind": "subtask",
+        "parent": "SHOP-136",
+        "priority": "Medium",
+        "epic": "Checkout revamp",
+        "labels": ["checkout"],
+        "description": "A sub-task of SHOP-136. With sub-tasks included, it and SHOP-152 take SHOP-136's place in the queue.",
+        "story_points": None,
+    },
+    {
+        "rank": 16,
         "key": "SHOP-153",
         "summary": "Lazy-load product images",
         "type": "Story",
@@ -190,7 +205,7 @@ SAMPLE_BACKLOG = [
         "story_points": None,
     },
     {
-        "rank": 16,
+        "rank": 17,
         "key": "SHOP-154",
         "summary": "Gift wrapping option",
         "type": "Story",
@@ -257,15 +272,28 @@ class DemoBacklog:
                     "jira_bad_filter",
                 )
         found = []
+        order: list[str] = []  # what Jira's backlog would return: the JQL narrows it
+        listed: dict[str, list[str]] = {}
+        summaries = {t["key"]: t["summary"] for t in self.tickets}
         for ticket in self.tickets:
-            if not _admitted(ticket, chosen) or (matches and not matches(_as_issue(ticket))):
+            if matches and not matches(_as_issue(ticket)):
+                continue
+            order.append(ticket["key"])
+            listed[ticket["key"]] = list(ticket.get("subtasks") or [])
+            if not _admitted(ticket, chosen):
                 continue
             shown = {name: ticket.get(name) for name in ROOM_FIELDS}
+            parent = ticket.get("parent")
+            shown["parent"] = (
+                {"key": parent, "summary": summaries.get(parent, ""), "url": None}
+                if parent
+                else None
+            )
             shown["status"] = ticket.get("status", "To Do")
             shown["description"] = f"<p>{html.escape(ticket.get('description') or '')}</p>"
             shown["url"] = None
             found.append(shown)
-        return found
+        return in_parents_place(order, found, listed)
 
     async def load_backlog(self, slug: str) -> list[dict[str, Any]]:
         return self.backlog(self.current_filter())

@@ -212,6 +212,10 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 | QF-10 | Owner edits and previews the filter in the browser | The preview lists the tickets; after saving, a session loads the same queue | E2E |
 | QF-11 | Extra JQL against real Jira Cloud | Jira narrows the backlog; a typo shows Jira's message | Sandbox |
 | QF-12 | The owner saves a different filter during a session | Facilitators' snapshots say the filter changed, players' don't; a reload clears it; saving the same filter back clears it too | Integration |
+| QF-13 | Sub-tasks included; a parent in the backlog has two sub-tasks the filter takes, listed on the parent in the other order than their backlog rank | The parent leaves the queue and the backlog counters; its sub-tasks stand where it stood, in the parent's order; the ranks run on without a gap; each sub-task names its parent and links to it (issue #64) | Integration |
+| QF-14 | Sub-tasks included; a parent none of whose sub-tasks the filter takes, a sub-task whose parent is not in the backlog, and a parent the filter leaves out | The first parent stays as an ordinary ticket; the orphan sub-task comes up at its own rank; the left-out parent's sub-tasks still stand where it stood | Integration |
+| QF-15 | Sub-tasks left out (the default) | Parents stay in the queue and nothing moves | Integration |
+| QF-16 | A sub-task comes up in the room | Its card shows "Part of" its parent, linking to it in Jira | E2E |
 
 ## Auth, rooms and delegates
 
@@ -304,6 +308,7 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 | DR-19 | The demo backlog with each queue filter choice | The default gives the same queue and counters as before; sub-tasks, tickets in progress and resolved tickets each add theirs; the epic never enters; simple JQL narrows it, and JQL the demo cannot read is refused with a message | Unit |
 | DR-20 | Preview the queue in a demo room's settings | The count and tickets the filter in the form would give, without saving it | Integration |
 | DR-21 | Set up a demo room in the browser | Set up this room opens its settings; a T-shirt scale saved there shows in the room's hand; the preview reflects the filter; Reload backlog applies a saved filter | E2E |
+| DR-22 | A demo room includes sub-tasks | SHOP-136 gives way to its two sample sub-tasks, in its place and in its order; each names SHOP-136 as its parent | Unit |
 | DR-17 | `TOUR_VIDEO` unset, on, off or not a switch; the home page with demo rooms off, and with the video off | On unless 0, false or no; anything else refused at start-up, naming it; `/api/me` says which; with demo rooms off the button has its own section; with the video off there is no button | Unit, Integration, E2E |
 
 ## Mini mode

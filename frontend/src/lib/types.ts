@@ -50,6 +50,8 @@ export interface TicketView {
   priority: string | null;
   epic: string | null;
   reporter: string | null;
+  // A sub-task's parent, which the queue walks through in its place.
+  parent: { key: string; summary: string; url: string | null } | null;
   labels: string[];
   description: string;
   url: string | null;

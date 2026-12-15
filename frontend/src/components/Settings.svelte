@@ -588,7 +588,7 @@
         <legend class="label">Also include</legend>
         <label class="check">
           <input type="checkbox" bind:checked={filter.subtasks} />
-          <span>Sub-tasks</span>
+          <span>Sub-tasks, in place of their parent</span>
         </label>
         <label class="check">
           <input type="checkbox" bind:checked={filter.in_progress} />

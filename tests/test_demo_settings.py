@@ -1,6 +1,6 @@
-"""Setting up a demo room: cases DR-18 to DR-20 (design.md, "Demo rooms").
+"""Setting up a demo room: cases DR-18 to DR-20 and DR-22 (design.md, "Demo rooms").
 
-DR-19 at Unit level, the others at Integration level.
+DR-19 and DR-22 at Unit level, the others at Integration level.
 """
 
 import pytest
@@ -141,3 +141,20 @@ def test_dr19_crafted_jql_is_read_at_once():
         except BacklogError:
             pass
         assert time.perf_counter() - started < 0.05, crafted[:20]
+
+
+def test_dr22_sub_tasks_stand_in_their_parents_place():
+    tickets = load(QueueFilter(subtasks=True))
+    order = [t["key"] for t in tickets]
+
+    assert "SHOP-136" not in order
+    assert order[:5] == ["SHOP-131", "SHOP-134", "SHOP-152", "SHOP-155", "SHOP-138"]
+    assert [t["rank"] for t in tickets] == list(range(1, len(tickets) + 1))
+    for sub in tickets[2:4]:
+        assert sub["parent"] == {
+            "key": "SHOP-136",
+            "summary": "Promo code field validation",
+            "url": None,
+        }
+    assert tickets[0]["parent"] is None
+    assert all(t.get("parent") is None for t in load())

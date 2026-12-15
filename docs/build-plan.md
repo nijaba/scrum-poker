@@ -254,3 +254,13 @@ Design: "Ticket card". Proposed by a contributor in PR #57; the owner chose the 
 - [x] Check on a real board that the room's scopes return the reporter (JC-24)
 
 Cases: JC-14, JC-23, JC-24.
+
+## After step 6: sub-tasks in place of their parent
+
+Design: "Queue filter", "Sub-tasks in place of their parent". Asked for in issue #64; the owner decided on 2026-12-15: sub-tasks replace their parent in the queue and the counters, in the order Jira lists them on it; a sub-task whose parent is not in the backlog keeps its own rank; the card names the parent.
+
+- [x] The backlog asks Jira for each issue's parent and sub-tasks, and puts sub-tasks in their parent's place
+- [x] Demo rooms do the same, with two sample sub-tasks of SHOP-136
+- [x] A sub-task's card shows "Part of" its parent, linking to it in Jira
+
+Cases: QF-13 to QF-16, DR-22.

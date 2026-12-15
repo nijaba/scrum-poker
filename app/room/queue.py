@@ -20,6 +20,12 @@ ESTIMATED = "estimated"
 SKIPPED = "skipped"
 
 
+def _parent(data: Any) -> tuple[str, str, str | None] | None:
+    if not isinstance(data, dict) or not data.get("key"):
+        return None
+    return (data["key"], data.get("summary") or "", data.get("url"))
+
+
 @dataclass(frozen=True)
 class Ticket:
     key: str
@@ -33,6 +39,7 @@ class Ticket:
     rank: int | None = None
     url: str | None = None
     reporter: str | None = None  # display name, when Jira gives one
+    parent: tuple[str, str, str | None] | None = None  # a sub-task's parent: key, summary, url
 
     @staticmethod
     def from_dict(data: dict[str, Any]) -> Ticket:
@@ -49,6 +56,7 @@ class Ticket:
             story_points=None if points is None else float(points),
             rank=data.get("rank"),
             url=data.get("url"),
+            parent=_parent(data.get("parent")),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -62,6 +70,9 @@ class Ticket:
             "labels": list(self.labels),
             "description": self.description,
             "url": self.url,
+            "parent": None
+            if self.parent is None
+            else dict(zip(("key", "summary", "url"), self.parent, strict=True)),
         }
 
 
