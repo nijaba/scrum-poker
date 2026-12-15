@@ -1,7 +1,7 @@
 # ruff: noqa: F811  (the Jira fixtures are imported from test_jira)
 """The queue filter: which backlog tickets a room's sessions walk through.
 
-Cases QF-01 to QF-05 at Unit level, QF-06 to QF-09 at Integration level.
+Cases QF-01 to QF-05 at Unit level; QF-06 to QF-09, QF-12 and QF-13 to QF-15 at Integration level.
 """
 
 import sqlite3
@@ -373,3 +373,88 @@ def test_qf12_facilitators_see_that_the_filter_changed_until_a_reload(jclient, j
         ws.send_json({"type": "reload_backlog"})
         snap = state(ws, lambda s: s["queue"]["length"] == 12)
         assert snap["backlog"]["filter_changed"] is False
+
+
+# QF-13 to QF-15: sub-tasks in place of their parent (issue #64)
+
+SUBTASKS = QueueFilter(subtasks=True)
+
+
+def backlog_keys(jclient, japp, chosen):
+    return jclient.portal.call(japp.state.jira.backlog, "team-a", chosen)
+
+
+def add_subtask(atlassian, key, parent, summary, at=None, **extra):
+    issues = atlassian.boards[1]["issues"]
+    ticket = {"key": key, "summary": f"Sub-task {key}", "type": "Sub-task", **extra}
+    ticket["parent"] = {"key": parent, "summary": summary}
+    made = _issue(ticket, 200 + len(issues))
+    issues.insert(len(issues) if at is None else at, made)
+
+
+def list_subtasks(atlassian, parent, keys):
+    for made in atlassian.boards[1]["issues"]:
+        if made["key"] == parent:
+            made["fields"]["subtasks"] = [{"key": k} for k in keys]
+
+
+def test_qf13_sub_tasks_stand_in_their_parents_place_in_its_order(jclient, japp, atlassian):
+    # SHOP-136 has 5 points in Jira; its sub-tasks come last in the backlog's rank order.
+    add_subtask(atlassian, "SHOP-300", "SHOP-136", "Promo code field validation")
+    add_subtask(atlassian, "SHOP-301", "SHOP-136", "Promo code field validation")
+    list_subtasks(atlassian, "SHOP-136", ["SHOP-301", "SHOP-300"])
+    connect(japp, atlassian)
+
+    tickets = backlog_keys(jclient, japp, SUBTASKS)
+
+    fields = atlassian.last_fields.split(",")
+    assert "subtasks" in fields and "parent" in fields
+    keys = [t["key"] for t in tickets]
+    assert "SHOP-136" not in keys
+    assert keys[:5] == ["SHOP-131", "SHOP-134", "SHOP-301", "SHOP-300", "SHOP-138"]
+    assert len(keys) == 13
+    assert [t["rank"] for t in tickets] == list(range(1, 14))
+    assert tickets[2]["parent"] == {
+        "key": "SHOP-136",
+        "summary": "Promo code field validation",
+        "url": "https://shop.atlassian.net/browse/SHOP-136",
+    }
+    assert tickets[0]["parent"] is None
+
+    # In a session the parent leaves the counters too, so its work is not counted twice.
+    japp.state.store.update("team-a", queue_filter=SUBTASKS)
+    with facilitator(jclient) as ws:
+        snap = ready(ws)
+    assert snap["queue"]["length"] == 10
+    assert snap["counters"]["backlog"] == {"estimated": 3, "total": 13, "points": 11}
+    assert snap["up_next"][0]["key"] == "SHOP-301"
+
+
+def test_qf14_lone_parents_and_orphans_keep_their_places(jclient, japp, atlassian):
+    # SHOP-139's only sub-task is done, so the filter takes none: SHOP-139 stays.
+    add_subtask(atlassian, "SHOP-310", "SHOP-139", "Show a delivery estimate", status="Done")
+    # SHOP-400's parent is not in the backlog (say it is in a sprint): it keeps its rank.
+    add_subtask(atlassian, "SHOP-400", "SHOP-999", "In the current sprint", at=5)
+    # SHOP-160 is in progress, which the filter leaves out; its sub-task still takes its place.
+    issues = atlassian.boards[1]["issues"]
+    issues.insert(7, _issue({"key": "SHOP-160", "status": "In Progress"}, 160))
+    add_subtask(atlassian, "SHOP-320", "SHOP-160", "Started already")
+    connect(japp, atlassian)
+
+    keys = [t["key"] for t in backlog_keys(jclient, japp, SUBTASKS)]
+
+    assert "SHOP-139" in keys and "SHOP-310" not in keys
+    assert keys.index("SHOP-400") == 5
+    assert "SHOP-160" not in keys
+    assert keys.index("SHOP-320") == keys.index("SHOP-400") + 2
+
+
+def test_qf15_without_sub_tasks_nothing_moves(jclient, japp, atlassian):
+    add_subtask(atlassian, "SHOP-300", "SHOP-136", "Promo code field validation", at=0)
+    list_subtasks(atlassian, "SHOP-136", ["SHOP-300"])
+    connect(japp, atlassian)
+
+    tickets = backlog_keys(jclient, japp, DEFAULT)
+
+    assert [t["key"] for t in tickets][:3] == ["SHOP-131", "SHOP-134", "SHOP-136"]
+    assert all(t["parent"] is None for t in tickets)

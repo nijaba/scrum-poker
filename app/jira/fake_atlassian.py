@@ -33,6 +33,7 @@ def _issue(ticket: dict[str, Any], index: int) -> dict[str, Any]:
     # A ticket may give Jira's rendered HTML itself, to test links Jira already made.
     rendered = ticket.get("rendered_description") or f"<p>{html.escape(description)}</p>"
     epic = ticket.get("epic")
+    parent = ticket.get("parent")  # a sub-task's parent: {"key", "summary"}
     return {
         "id": str(10000 + index),
         "key": ticket["key"],
@@ -47,6 +48,13 @@ def _issue(ticket: dict[str, Any], index: int) -> dict[str, Any]:
             "status": _status(ticket.get("status") or "To Do"),
             "sprint": ticket.get("sprint"),
             "resolution": {"name": ticket["resolution"]} if ticket.get("resolution") else None,
+            "parent": {
+                "key": parent["key"],
+                "fields": {"summary": parent["summary"], "issuetype": {"name": "Story"}},
+            }
+            if parent
+            else None,
+            "subtasks": [{"key": k} for k in ticket.get("subtasks") or []],
             ESTIMATE_FIELD: ticket.get("story_points"),
         },
         "renderedFields": {"description": rendered},

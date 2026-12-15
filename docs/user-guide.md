@@ -410,7 +410,10 @@ By default a session walks through the board's backlog tickets that are stories,
 in a To Do status, unresolved, and with no estimate. In the settings' **Queue filter** you can
 also include:
 
-- **Sub-tasks**. Epics never come up: they group tickets and aren't estimated.
+- **Sub-tasks**, in place of their parent. A ticket with sub-tasks to estimate gives way to
+  them: they come up where the ticket stands in the backlog, in the order Jira lists them on it,
+  and the ticket itself doesn't come up or count. Each sub-task's card says which ticket it is
+  part of. Epics never come up: they group tickets and aren't estimated.
 - **Tickets in progress**: those in any In Progress status. Done ones never come up.
 - **Resolved tickets**, such as Won't Do, still in a To Do or included status.
 - **Tickets that already have an estimate**, to re-estimate them. They come up in backlog order

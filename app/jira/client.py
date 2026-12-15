@@ -18,7 +18,7 @@ from app.config import AtlassianConfig, Settings
 from app.jira.crypto import TokenCipher
 from app.jira.html import clean, from_text
 from app.room.ports import BacklogError, Clock, PointsWriteError
-from app.room.queue_filter import QueueFilter
+from app.room.queue_filter import QueueFilter, in_parents_place
 from app.store.rooms import RoomRecord, RoomStore
 
 log = logging.getLogger(__name__)
@@ -229,10 +229,13 @@ class JiraService:
             "description",
             "epic",
             "parent",
+            "subtasks",
         ]
         if field:
             fields.append(field)
         tickets: list[dict[str, Any]] = []
+        order: list[str] = []  # every key the backlog returned, for sub-tasks' places
+        listed: dict[str, list[str]] = {}  # parent key -> its sub-tasks, in Jira's order
         start = 0
         for _ in range(MAX_PAGES):
             params: dict[str, Any] = {
@@ -256,13 +259,16 @@ class JiraService:
             data = response.json()
             issues = data.get("issues", [])
             for issue in issues:
+                order.append(issue["key"])
+                subtasks = (issue.get("fields") or {}).get("subtasks") or []
+                listed[issue["key"]] = [s["key"] for s in subtasks if s.get("key")]
                 if not _estimable(issue, chosen):
                     continue
                 tickets.append(_ticket(issue, field, jira.site_url, len(tickets) + 1))
             start += len(issues)
             if not issues or start >= data.get("total", start):
                 break
-        return tickets
+        return in_parents_place(order, tickets, listed)
 
     async def write_points(self, slug: str, key: str, points: float) -> None:
         record = await asyncio.to_thread(self.store.get, slug)
@@ -345,10 +351,7 @@ def _estimable(issue: dict[str, Any], queue_filter: QueueFilter | None = None) -
     kind = fields.get("issuetype") or {}
     level = kind.get("hierarchyLevel")
     name = kind.get("name")
-    subtask = kind.get("subtask") is True or (
-        level == -1 if isinstance(level, int) else name in ("Sub-task", "Subtask")
-    )
-    if subtask:
+    if _is_subtask(kind):
         if not taken.subtasks:
             return False
     elif isinstance(level, int):
@@ -363,6 +366,14 @@ def _estimable(issue: dict[str, Any], queue_filter: QueueFilter | None = None) -
         return False
     sprint = fields.get("sprint") or {}
     return sprint.get("state") not in ("active", "future")
+
+
+def _is_subtask(kind: dict[str, Any]) -> bool:
+    """Jira's sub-task flag or level -1; the type's name for a response without them."""
+    level = kind.get("hierarchyLevel")
+    return kind.get("subtask") is True or (
+        level == -1 if isinstance(level, int) else kind.get("name") in ("Sub-task", "Subtask")
+    )
 
 
 def _ticket(
@@ -383,6 +394,13 @@ def _ticket(
     if not epic and (parent_fields.get("issuetype") or {}).get("name") == "Epic":
         epic = parent_fields.get("summary")
     points = fields.get(field) if field else None
+    above = None
+    if _is_subtask(fields.get("issuetype") or {}) and parent.get("key"):
+        above = {
+            "key": parent["key"],
+            "summary": parent_fields.get("summary") or "",
+            "url": f"{site_url}/browse/{parent['key']}" if site_url else None,
+        }
     return {
         "key": issue["key"],
         "summary": fields.get("summary") or "",
@@ -395,5 +413,6 @@ def _ticket(
         "description": description,
         "story_points": points if isinstance(points, int | float) else None,
         "url": f"{site_url}/browse/{issue['key']}" if site_url else None,
+        "parent": above,  # a sub-task's parent, shown on its card
         "rank": rank,
     }
