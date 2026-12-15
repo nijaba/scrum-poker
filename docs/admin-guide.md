@@ -71,7 +71,12 @@ You can enable Google, GitHub or both. With neither, nobody can sign in.
    - `read:project:jira`
    - `read:issue-details:jira`
    - `write:issue:jira-software`
-   - `read:priority:jira` (from 2.0.0, to sort by priority)
+   - `read:priority:jira` (from 2.0.0, to sort by priority and offer priorities when editing)
+   - `write:issue:jira` (from 2.0.0, to edit a ticket's description and priority)
+   - `write:comment:jira` (from 2.0.0, to add a comment)
+   - `read:comment:jira`, `read:comment.property:jira`, `read:group:jira`,
+     `read:project-role:jira`, `read:user:jira` and `read:avatar:jira` (from 2.0.0: Jira's
+     Add comment call requires them, though the app reads none of them itself)
    - `read:me`
 
    The app also requests `offline_access` itself, for refresh tokens.
@@ -209,11 +214,13 @@ cd deploy && docker compose --env-file ../.env up -d --build
 To roll back, check out the previous release and run the same command. `/healthz` reports
 the version running, and so does the footer of every page.
 
-**Upgrading to 2.0.0 from 1.x.** 2.0.0 asks Jira for one more scope, `read:priority:jira`, to
-sort a room's tickets by priority. Before you upgrade, add it to your app in the Atlassian
-developer console (**Permissions**, Jira API): otherwise connecting Jira fails once 2.0.0 runs.
-Rooms connected before keep working; only **Sort by priority** asks their owner or a co-owner
-to connect Jira again, so Jira grants the new scope.
+**Upgrading to 2.0.0 from 1.x.** 2.0.0 asks Jira for more scopes: `read:priority:jira`, to
+sort a room's tickets by priority, and the editing scopes listed under "Atlassian (Jira Cloud)"
+above (from `write:issue:jira` to `read:avatar:jira`), to edit a ticket and comment on it from
+the room. Before you upgrade, add them to your app in the Atlassian developer console
+(**Permissions**, Jira API, **Granular scopes**): otherwise connecting Jira fails once 2.0.0
+runs. Rooms connected before keep working; only **Sort by priority** and **Edit in Jira** ask
+their owner or a co-owner to connect Jira again, so Jira grants the new scopes.
 
 Rooms, settings, delegates and Jira connections are kept. People in a room at the time see
 "Reconnecting…", and their page reconnects by itself once the app is back, but cards on the

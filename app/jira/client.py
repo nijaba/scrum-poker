@@ -17,6 +17,7 @@ import httpx2
 from app.config import AtlassianConfig, Settings
 from app.jira.crypto import TokenCipher
 from app.jira.html import clean, from_text
+from app.jira.markdown import from_html, to_adf
 from app.room.ports import BacklogError, Clock, PointsWriteError
 from app.room.priority_sort import moved, rank_calls, sorted_order
 from app.room.queue_filter import QueueFilter, in_parents_place
@@ -37,6 +38,10 @@ MESSAGES = {
     "jira_denied": "Jira did not grant access. Try connecting again.",
     "jira_priority_permission": (
         "Sorting by priority needs a newer Jira permission."
+        " The room's owner or a co-owner needs to connect Jira again in the room settings."
+    ),
+    "jira_edit_permission": (
+        "Editing tickets needs newer Jira permissions."
         " The room's owner or a co-owner needs to connect Jira again in the room settings."
     ),
 }
@@ -338,6 +343,54 @@ class JiraService:
             _check(response)
         return moved(order, new)
 
+    async def room_priorities(self, slug: str) -> list[dict[str, str]]:
+        """The room's Jira priorities, highest first, as id and name."""
+        record = await asyncio.to_thread(self.store.get, slug)
+        if record is None or not record.jira.connected:
+            raise JiraError("jira_not_connected")
+        levels = await self.priorities(slug, record.jira.cloud_id)
+        return [
+            {"id": str(p["id"]), "name": str(p.get("name") or p["id"])}
+            for p in levels
+            if p.get("id")
+        ]
+
+    async def edit_ticket(
+        self,
+        slug: str,
+        key: str,
+        *,
+        description: str | None = None,
+        priority_id: str | None = None,
+        comment: str | None = None,
+    ) -> None:
+        """Change a ticket's description (Markdown) and priority, then add a comment, in Jira
+        (design.md, "Editing a ticket from the room"). Only what is given is sent."""
+        record = await asyncio.to_thread(self.store.get, slug)
+        if record is None or not record.jira.connected:
+            raise JiraError("jira_not_connected")
+        base = f"{self.config.api_url}/ex/jira/{record.jira.cloud_id}/rest/api/3/issue/{key}"
+        fields: dict[str, Any] = {}
+        if description is not None:
+            fields["description"] = to_adf(description)
+        if priority_id is not None:
+            fields["priority"] = {"id": priority_id}
+        if fields:
+            await self._edit_call(slug, "PUT", base, {"fields": fields})
+        if comment is not None:
+            await self._edit_call(slug, "POST", f"{base}/comment", {"body": to_adf(comment)})
+
+    async def _edit_call(self, slug: str, method: str, url: str, body: dict[str, Any]) -> None:
+        try:
+            response, _ = await self._request(slug, method, url, json=body)
+        except JiraError as err:
+            if err.code == "jira_reconnect":  # Jira answers 401 to a token without the scope
+                raise JiraError("jira_edit_permission") from err
+            raise
+        if response.status_code == 403 and "scope" in _jira_message(response).lower():
+            raise JiraError("jira_edit_permission")
+        _check(response)
+
     async def write_points(self, slug: str, key: str, points: float) -> None:
         record = await asyncio.to_thread(self.store.get, slug)
         if record is None or not record.jira.connected:
@@ -378,6 +431,20 @@ class JiraRooms:
             return await self.service.sort_by_priority(slug)
         except JiraError as err:
             raise BacklogError(err.message, err.code) from err
+
+    async def priorities(self, slug: str) -> list[dict[str, str]]:
+        try:
+            return await self.service.room_priorities(slug)
+        except JiraError as err:
+            if err.code == "jira_priority_permission":
+                err = JiraError("jira_edit_permission")
+            raise BacklogError(err.message, err.code) from err
+
+    async def edit_ticket(self, slug: str, key: str, **changes: Any) -> None:
+        try:
+            await self.service.edit_ticket(slug, key, **changes)
+        except JiraError as err:
+            raise PointsWriteError(err.message, err.code) from err
 
 
 def _bearer(token: str) -> dict[str, str]:
@@ -470,12 +537,12 @@ def _ticket(
     fields = issue.get("fields") or {}
     rendered = (issue.get("renderedFields") or {}).get("description")
     raw = fields.get("description")
-    if rendered:
-        description = clean(rendered)
-    elif isinstance(raw, str):
-        description = from_text(raw)
-    else:
-        description = ""
+    if not rendered and isinstance(raw, str):
+        rendered = from_text(raw)
+    description = clean(rendered) if rendered else ""
+    # For editing: Markdown made from Jira's own HTML, before cleaning, so what Markdown
+    # cannot hold (colours, panels, images) is known and named.
+    markdown, lost = from_html(rendered or "")
     epic = (fields.get("epic") or {}).get("name")
     parent = fields.get("parent") or {}
     parent_fields = parent.get("fields") or {}
@@ -501,6 +568,8 @@ def _ticket(
         "reporter": (fields.get("reporter") or {}).get("displayName") or None,
         "labels": fields.get("labels") or [],
         "description": description,
+        "markdown": markdown,
+        "lost": lost,
         "story_points": points if isinstance(points, int | float) else None,
         "url": f"{site_url}/browse/{issue['key']}" if site_url else None,
         "parent": above,  # a sub-task's parent, shown on its card

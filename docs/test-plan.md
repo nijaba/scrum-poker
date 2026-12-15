@@ -171,7 +171,7 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 
 | ID | Case | Expected | Level |
 | --- | --- | --- | --- |
-| JC-01 | Owner connects the room to Jira | Consent asks for the eight scopes; the room can list boards | Sandbox |
+| JC-01 | Owner connects the room to Jira | Consent asks for the sixteen scopes; the room can list boards | Sandbox |
 | JC-02 | Load the backlog | Tickets arrive in Jira's rank order | Sandbox |
 | JC-03 | Backlog mixes estimated and unestimated tickets | Only unestimated tickets enter the queue | Integration |
 | JC-04 | Backlog of 120 tickets | All 120 load, in rank order | Integration |
@@ -227,7 +227,17 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 | SP-04 | The connection lacks the priority permission, or Jira refuses a rank | The facilitator is told the owner must connect Jira again, or sees Jira's message; the room reloads after a partial sort | Integration |
 | SP-05 | A facilitator sorts in the browser | The dialog warns that Jira is changed with no undo; Cancel changes nothing; Sort in Jira reorders the queue | E2E |
 | SP-06 | A demo room sorts | Its sample backlog is sorted by the standard priorities; nothing is sent anywhere | Unit |
-| SP-07 | Sort a real board | Jira's priority search returns the configured order; the backlog in Jira shows the new order | Sandbox |
+| SP-07 | Sort a real board | Get priorities returns the configured order; the backlog in Jira shows the new order | Sandbox |
+| TE-01 | Turn Jira's rendered descriptions into Markdown | Paragraphs, breaks, headings, bold, italic, strikethrough, code, code blocks with language, links, nested lists, quotes and rules come through; tables, images, colours, underline, superscript, subscript, panels and mentions are named as lost; scripts and unknown tags leave no markup | Unit |
+| TE-02 | Turn Markdown into Atlassian Document Format and into the room's HTML | Every construct TE-01 keeps maps to its ADF node or mark; links other than http, https and mailto become plain text; raw HTML stays text; the HTML is sanitized like Jira's | Unit |
+| TE-03 | Markdown out of a description and back | A description with only what Markdown holds comes back to the same Markdown | Unit |
+| TE-04 | A facilitator saves a new description and priority and adds a comment | One edit call carries only what changed, as ADF and a priority id; the comment goes to the comment call; everyone sees the new description and priority; the queue does not move | Integration |
+| TE-05 | Saving a description that would lose formatting | Refused unless the loss is accepted; accepted, it saves; a priority change or a comment alone needs no acceptance | Integration |
+| TE-06 | Editing from a player's connection, a ticket that is no longer current, too long a text, or an empty comment | Refused, and nothing is sent to Jira | Integration |
+| TE-07 | The connection lacks the new scopes, or Jira refuses the edit | The facilitator is told the owner must connect Jira again, or sees Jira's message; the room's ticket is unchanged | Integration |
+| TE-08 | A facilitator edits in the browser | The dialog offers Jira's priorities and the Markdown; a lossy description asks before saving; the card shows the new text and priority | E2E |
+| TE-09 | A demo room edits a ticket | Its sample ticket changes; the comment stays in memory; nothing is sent anywhere | Unit |
+| TE-10 | Edit a real ticket | Jira shows the new description, priority and comment, by the connected account; a description with a table warns before saving | Sandbox |
 
 ## Auth, rooms and delegates
 

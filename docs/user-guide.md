@@ -321,6 +321,25 @@ order, so it cannot be undone**. The app asks you to confirm before anything mov
 connected to Jira before version 2.0.0 must be connected again by its owner or a co-owner
 before it can sort.
 
+### Editing a ticket
+
+**Edit in Jira**, in the facilitator panel, changes the current ticket in Jira itself: its
+description, its priority, and a new comment. It works at any point of a round, and the round
+carries on. Players see the new description and priority as soon as Jira accepts them; the
+queue keeps its order, even when the priority changes.
+
+The description is edited as Markdown: `**bold**`, `*italic*`, `~~struck~~`, `` `code` ``,
+`[a link](https://example.com)`, `# Headings`, `- lists` and `1. numbered lists`, `> quotes`,
+code blocks between ```` ``` ```` lines, and `---` for a rule. A new line is a line break, as on
+GitHub. Markdown cannot hold everything Jira can: tables, images, text colours, underline,
+superscript, subscript, panels and mentions. When the description has any of these, the dialog
+says so, and saving a changed description asks first, naming what would be lost. Jira keeps the
+old description in the ticket's history. Changing only the priority, or only adding a comment,
+leaves the description alone.
+
+A room connected to Jira before version 2.0.0 must be connected again by its owner or a
+co-owner before it can edit tickets.
+
 ### When the session ends
 
 A session ends once nobody has been in the room for 15 minutes. The next time someone opens

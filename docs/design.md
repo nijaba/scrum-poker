@@ -132,7 +132,10 @@ The app connects through Atlassian OAuth 2.0, and requests go to `api.atlassian.
 | `read:project:jira` | Listing boards and reading the board configuration |
 | `read:issue-details:jira` | Reading ticket fields |
 | `write:issue:jira-software` | Writing the estimate, and ranking tickets when sorting by priority ([source](https://developer.atlassian.com/cloud/jira/software/oauth-2-authorization-code-grants-3lo-for-apps/)) |
-| `read:priority:jira` | Reading Jira's priorities in their configured order, to sort by priority (from 2.0.0) |
+| `read:priority:jira` | Reading Jira's priorities in their configured order, to sort by priority and to change a ticket's priority (from 2.0.0) |
+| `write:issue:jira` | Changing a ticket's description and priority from the room (from 2.0.0) |
+| `write:comment:jira` | Adding a comment from the room (from 2.0.0) |
+| `read:comment:jira`, `read:comment.property:jira`, `read:group:jira`, `read:project-role:jira`, `read:user:jira`, `read:avatar:jira` | Required by Jira's Add comment call, which answers with the new comment, its author and its visibility (from 2.0.0). The room reads none of these itself. |
 | `read:me` | Showing which Atlassian account the room is connected as |
 | `offline_access` | Getting a refresh token |
 
@@ -179,6 +182,18 @@ Decided by the owner on 2026-12-15 (issue #63). A facilitator (the owner, a co-o
 - **Afterwards.** The room reloads its backlog in the new order, and the facilitator sees how many tickets moved. If Jira refuses part way, the facilitator sees Jira's message, and the room still reloads, so it shows what moved.
 - **Permission.** Reading priorities needs `read:priority:jira`, added in 2.0.0. A room connected before then keeps working for everything else; sorting says that its owner or a co-owner must connect Jira again. Self-hosters add the scope to their Atlassian app before upgrading, or connecting Jira fails.
 - **Demo rooms** sort their own copy of the sample backlog, with Jira's standard order (Highest, High, Medium, Low, Lowest); nothing leaves the server.
+
+### Editing a ticket from the room
+
+Decided by the owner on 2026-12-15 (issue #62). A facilitator (the owner, a co-owner or a delegate; anyone in a demo room) can change the current ticket's description and priority, and add a comment to it, in Jira, from **Edit in Jira** in the facilitator panel. Players never can. It works at any point of a round and leaves the round as it is.
+
+- **Markdown.** The description is edited as Markdown. When the backlog loads, the server turns Jira's rendered description into Markdown and notes what Markdown cannot hold. It keeps paragraphs, line breaks, headings, bold, italic, strikethrough, inline code, code blocks with their language, links, bulleted and numbered lists (nested too), quotes and horizontal rules. It cannot hold tables, images and attachments, text colours, underline, superscript and subscript, panels, and mentions, which become plain links.
+- **Warn and ask before losing anything.** When the description has something Markdown cannot hold and the facilitator changes it, saving first lists what would be lost, for example "a table, text colour", and goes ahead only on **Save and drop them**. Jira keeps the old description in the ticket's history. The server refuses such a save unless the room's command says the loss was accepted. Changing only the priority, or only adding a comment, never touches the description.
+- **Saving.** Only what changed is sent. The description and priority go in one `PUT /rest/api/3/issue/{key}`, the description as Atlassian Document Format converted from the Markdown; a comment goes through `POST /rest/api/3/issue/{key}/comment`, also as Atlassian Document Format. Links are kept only for http, https and mailto addresses. A description or comment holds at most 32,000 characters, and an empty comment is not sent. Writes go through the room's Jira connection, like estimates.
+- **Priorities.** The dialog offers Jira's priorities in their configured order, read through Get priorities when a facilitator opens it. If the connection lacks the scope, the dialog says the owner or a co-owner must connect Jira again, and the description and comment still work if their scopes are there.
+- **Afterwards.** Once Jira accepts, the room shows the new description and priority to everyone at once, without reloading the backlog, and the facilitator sees "Saved in Jira." The description shown is rendered from the Markdown on the server and sanitized like Jira's own. The queue does not move, even when the priority changes; Sort by priority applies priorities to the order. If Jira refuses, the facilitator sees Jira's message and the dialog keeps what they typed.
+- **Permission.** A room connected before 2.0.0 lacks the scopes; saving says that its owner or a co-owner must connect Jira again.
+- **Demo rooms** change their own copy of the sample backlog, and keep comments in memory without showing them; nothing leaves the server.
 
 ### Writing points
 

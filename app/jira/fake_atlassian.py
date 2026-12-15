@@ -70,6 +70,41 @@ def _issue(ticket: dict[str, Any], index: int) -> dict[str, Any]:
     }
 
 
+def _adf_html(node: dict[str, Any]) -> str:
+    """Enough of Jira's rendering of a description to show an edit after a reload."""
+    kind = node.get("type")
+    if kind == "text":
+        out = html.escape(node.get("text", ""))
+        tags = {"strong": "b", "em": "em", "strike": "del", "code": "tt"}
+        for mark in node.get("marks") or []:
+            if mark["type"] == "link":
+                href = html.escape(mark["attrs"]["href"], quote=True)
+                out = f'<a href="{href}" class="external-link">{out}</a>'
+            elif mark["type"] in tags:
+                out = f"<{tags[mark['type']]}>{out}</{tags[mark['type']]}>"
+        return out
+    inner = "".join(_adf_html(c) for c in node.get("content") or [])
+    if kind == "hardBreak":
+        return "<br/>"
+    if kind == "rule":
+        return "<hr/>"
+    if kind == "heading":
+        level = node["attrs"]["level"]
+        return f"<h{level}>{inner}</h{level}>"
+    if kind == "codeBlock":
+        language = (node.get("attrs") or {}).get("language") or ""
+        cls = f' class="code-{html.escape(language)}"' if language else ""
+        return f'<div class="code panel"><pre{cls}>{inner}</pre></div>'
+    tag = {
+        "paragraph": "p",
+        "bulletList": "ul",
+        "orderedList": "ol",
+        "listItem": "li",
+        "blockquote": "blockquote",
+    }.get(kind)
+    return f"<{tag}>{inner}</{tag}>" if tag else inner
+
+
 def _status(name: str) -> dict[str, Any]:
     """A status as Jira Cloud sends it, with its category: new (To Do), indeterminate, done."""
     key = {"In Progress": "indeterminate", "In Review": "indeterminate", "Done": "done"}.get(
@@ -115,6 +150,10 @@ class FakeAtlassian:
         self.priority_permission = True  # False: the token lacks read:priority:jira
         self.rank_calls: list[dict[str, Any]] = []  # the rank calls Jira accepted
         self.fail_rank_after: int | None = None  # refuse rank calls once this many went through
+        self.edit_permission = True  # False: the token lacks the 2.0.0 edit and comment scopes
+        self.edit_calls: list[tuple[str, dict[str, Any]]] = []  # (key, body) Jira accepted
+        self.comments: list[tuple[str, dict[str, Any]]] = []  # (key, ADF body)
+        self.fail_edits: str | None = None  # when set, Jira rejects edits with this message
         self.access_ttl = 3600
         self.codes: dict[str, str] = {}  # code -> redirect_uri
         self.access_tokens: dict[str, float] = {}  # token -> expiry
@@ -334,6 +373,61 @@ class FakeAtlassian:
                 board["issues"] = [by_key[k] for k in rest]
             self.rank_calls.append(body)
             return Response(status_code=204)
+
+        def refused_edit() -> JSONResponse | None:
+            if not self.edit_permission:
+                message = "Unauthorized; scope does not match"
+                return JSONResponse({"code": 401, "message": message}, status_code=401)
+            if self.fail_edits:
+                return JSONResponse(
+                    {"errorMessages": [self.fail_edits], "errors": {}}, status_code=400
+                )
+            return None
+
+        def find_issue(key: str) -> dict[str, Any] | None:
+            for board in self.boards.values():
+                for issue in board["issues"]:
+                    if issue["key"] == key:
+                        return issue
+            return None
+
+        @app.put("/api/ex/jira/{cloud_id}/rest/api/3/issue/{key}")
+        async def edit_issue(
+            cloud_id: str, key: str, request: Request, authorization: str | None = Header(None)
+        ):
+            self._check(authorization)
+            if (refusal := refused_edit()) is not None:
+                return refusal
+            issue = find_issue(key)
+            if issue is None:
+                return JSONResponse({"errorMessages": ["Issue does not exist."]}, status_code=404)
+            body = await request.json()
+            fields = body.get("fields") or {}
+            if "description" in fields:
+                adf = fields["description"]
+                issue["fields"]["description"] = adf
+                issue["renderedFields"]["description"] = _adf_html(adf) if adf else ""
+            if "priority" in fields:
+                pid = fields["priority"]["id"]
+                names = {p["id"]: p["name"] for p in PRIORITIES}
+                if pid not in names:
+                    return JSONResponse({"errors": {"priority": "Unknown."}}, status_code=400)
+                issue["fields"]["priority"] = {"id": pid, "name": names[pid]}
+            self.edit_calls.append((key, body))
+            return Response(status_code=204)
+
+        @app.post("/api/ex/jira/{cloud_id}/rest/api/3/issue/{key}/comment")
+        async def add_comment(
+            cloud_id: str, key: str, request: Request, authorization: str | None = Header(None)
+        ):
+            self._check(authorization)
+            if (refusal := refused_edit()) is not None:
+                return refusal
+            if find_issue(key) is None:
+                return JSONResponse({"errorMessages": ["Issue does not exist."]}, status_code=404)
+            body = await request.json()
+            self.comments.append((key, body.get("body")))
+            return JSONResponse({"id": str(len(self.comments)), "body": body.get("body")}, 201)
 
         @app.put("/api/ex/jira/{cloud_id}/rest/agile/1.0/issue/{key}/estimation")
         async def estimate(

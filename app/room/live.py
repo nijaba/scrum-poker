@@ -11,10 +11,11 @@ import asyncio
 import contextlib
 import itertools
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.auth.identity import Identity
+from app.jira.markdown import LIMIT, to_html
 from app.room.errors import CommandError
 from app.room.ports import BacklogError, BacklogSource, Clock, PointsWriteError, PointsWriter
 from app.room.room import Room
@@ -54,6 +55,8 @@ FACILITATOR_COMMANDS = {
     "jump",
     "reload_backlog",  # after a failed load, or between tickets to apply a changed filter
     "sort_by_priority",  # in Jira itself, between tickets; then the backlog reloads
+    "edit_options",  # the priorities to offer when editing the current ticket
+    "edit_ticket",  # its description, priority or a comment, in Jira; any time
 }
 
 _ids = itertools.count(1)
@@ -164,6 +167,7 @@ class LiveRoom:
         self._task: asyncio.Task | None = None
         self._timer: asyncio.Task | None = None
         self._timer_deadline: float | None = None
+        self._priorities: list[dict[str, str]] = []  # read when a facilitator first edits
 
     # Called from connection handlers and the settings API. These only enqueue.
 
@@ -417,7 +421,101 @@ class LiveRoom:
         elif kind == "sort_by_priority":
             self._check_reload("Sort by priority")
             return await self._sort(conn)
+        elif kind == "edit_options":
+            await self._edit_options(conn)
+            return False
+        elif kind == "edit_ticket":
+            return await self._edit(conn, data)
         return True
+
+    async def _load_priorities(self) -> None:
+        """Jira's priorities for the edit dialog. Raise BacklogError."""
+        reader = getattr(self._backlog, "priorities", None)
+        if reader is None:
+            raise BacklogError("This room cannot change priorities.", "priorities_unavailable")
+        self._priorities = list(await reader(self._record.slug))
+
+    async def _edit_options(self, conn: Connection) -> None:
+        message: str | None = None
+        try:
+            await self._load_priorities()
+        except BacklogError as err:
+            message = err.message
+        except Exception:
+            log.exception("room %s: reading priorities failed", self.slug)
+            message = "Could not read Jira's priorities. Try again."
+        conn.send({"type": "edit_options", "priorities": self._priorities, "error": message})
+
+    async def _edit(self, conn: Connection, data: dict[str, Any]) -> bool:
+        """Change the current ticket in Jira, then show the change to everyone (design.md,
+        "Editing a ticket from the room")."""
+        ticket = self._room.queue.current
+        if ticket is None or data.get("key") != ticket.key:
+            raise CommandError("ticket_moved", "The room has moved on to another ticket.")
+        texts: dict[str, str | None] = {}
+        for name in ("description", "comment"):
+            value = data.get(name)
+            if value is not None and not isinstance(value, str):
+                raise CommandError("bad_edit", f"The {name} must be text.")
+            if value is not None and len(value) > LIMIT:
+                raise CommandError("too_long", f"The {name} is longer than {LIMIT:,} characters.")
+            texts[name] = value
+        description, comment = texts["description"], texts["comment"]
+        if description is not None and description == ticket.markdown:
+            description = None  # unchanged: nothing to send, nothing to lose
+        if comment is not None and not comment.strip():
+            raise CommandError("empty_comment", "Write a comment, or leave it out.")
+        priority_id = data.get("priority_id")
+        priority_name = ticket.priority
+        if priority_id is not None:
+            priority_id = str(priority_id)
+        if priority_id is not None and priority_id != ticket.priority_id:
+            if not self._priorities:
+                try:
+                    await self._load_priorities()
+                except BacklogError as err:
+                    raise CommandError(err.code, err.message) from err
+            names = {p["id"]: p["name"] for p in self._priorities}
+            if priority_id not in names:
+                raise CommandError("unknown_priority", "Jira has no such priority.")
+            priority_name = names[priority_id]
+        else:
+            priority_id = None
+        if description is None and priority_id is None and comment is None:
+            raise CommandError("nothing_to_save", "Nothing changed.")
+        if description is not None and ticket.lost and data.get("accept_loss") is not True:
+            raise CommandError(
+                "would_lose", f"Saving the description drops {', '.join(ticket.lost)}."
+            )
+        editor = getattr(self._writer, "edit_ticket", None)
+        if editor is None:
+            raise CommandError("edit_unavailable", "This room cannot edit tickets.")
+        try:
+            await editor(
+                self._record.slug,
+                ticket.key,
+                description=description,
+                priority_id=priority_id,
+                comment=comment,
+            )
+        except PointsWriteError as err:
+            conn.send({"type": "error", "code": err.code, "message": err.message})
+            return False
+        except Exception:
+            log.exception("room %s: editing %s failed", self.slug, ticket.key)
+            message = "Saving in Jira failed. Try again."
+            conn.send({"type": "error", "code": "edit_failed", "message": message})
+            return False
+        changes: dict[str, Any] = {}
+        if description is not None:
+            changes.update(description=to_html(description), markdown=description, lost=())
+        if priority_id is not None:
+            changes.update(priority=priority_name, priority_id=priority_id)
+        if changes:
+            self._room.queue.replace(replace(ticket, **changes))
+        where = "the demo backlog" if self.demo else "Jira"
+        conn.send({"type": "notice", "message": f"Saved in {where}."})
+        return bool(changes)
 
     def _check_reload(self, what: str) -> None:
         """Reloading, and sorting, which reloads, happen between tickets."""
@@ -531,6 +629,14 @@ class LiveRoom:
             snapshot["demo_idle_seconds"] = self.idle_seconds  # for the banner
         if role == FACILITATOR:  # the session summary is for facilitators only
             snapshot["summary"] = self._room.summary()
+            ticket = self._room.queue.current
+            if ticket is not None:  # what the Edit in Jira dialog starts from
+                snapshot["edit"] = {
+                    "key": ticket.key,
+                    "markdown": ticket.markdown,
+                    "lost": list(ticket.lost),
+                    "priority_id": ticket.priority_id,
+                }
             if self._backlog_state["state"] == "ready":
                 changed = self._record.queue_filter != self._loaded_filter
                 snapshot["backlog"]["filter_changed"] = changed
