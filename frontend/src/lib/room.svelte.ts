@@ -1,4 +1,4 @@
-import type { ServerMessage, Snapshot } from "./types";
+import type { Priority, ServerMessage, Snapshot } from "./types";
 
 export type Status = "connecting" | "open" | "reconnecting";
 /** Why the room will not come back: it was deleted, or never existed. */
@@ -18,6 +18,10 @@ export class RoomConnection {
   error = $state<string | null>(null);
   notice = $state<string | null>(null); // a facilitator's own news, such as a finished sort
   ended = $state<Ended>(null);
+  /** Jira's priorities for Edit in Jira, once asked for; null while loading. */
+  editOptions = $state<{ priorities: Priority[]; error: string | null } | null>(null);
+  /** The latest notice or error, numbered, so a dialog can tell the answer to its own save. */
+  reply = $state<{ kind: "notice" | "error"; text: string; seq: number } | null>(null);
   slug = $state("");
   /** Set when the room refused this browser's name because someone else holds it. */
   nameTaken = $state<string | null>(null);
@@ -102,7 +106,11 @@ export class RoomConnection {
       this.nameTaken = message.message;
     } else if (message.type === "error") {
       this.#showError(message.message);
+      this.reply = { kind: "error", text: message.message, seq: (this.reply?.seq ?? 0) + 1 };
+    } else if (message.type === "edit_options") {
+      this.editOptions = { priorities: message.priorities, error: message.error };
     } else if (message.type === "notice") {
+      this.reply = { kind: "notice", text: message.message, seq: (this.reply?.seq ?? 0) + 1 };
       this.notice = message.message;
       if (this.#noticeTimer) clearTimeout(this.#noticeTimer);
       this.#noticeTimer = setTimeout(() => (this.notice = null), 8000);

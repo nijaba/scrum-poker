@@ -1,18 +1,23 @@
 <script lang="ts">
   import { clock } from "../lib/format";
   import { downloadCsv, summaryText } from "../lib/summary";
+  import type { RoomConnection } from "../lib/room.svelte";
   import type { Snapshot } from "../lib/types";
+  import EditTicket from "./EditTicket.svelte";
   import FinalPoints from "./FinalPoints.svelte";
 
   let {
     snap,
     remaining,
     send,
+    room = null,
     docked = false,
   }: {
     snap: Snapshot;
     remaining: number | null;
     send: (message: Record<string, unknown>) => void;
+    /** For Edit in Jira, which waits for the room's answer. */
+    room?: RoomConnection | null;
     /** On a phone, in the more-controls sheet: Reveal and the final points are in the dock. */
     docked?: boolean;
   } = $props();
@@ -162,6 +167,7 @@
         title="Reorder this room's tickets by priority in Jira"
         onclick={() => sortDialog?.showModal()}>Sort by priority</button
       >
+      {#if room}<EditTicket {snap} {room} />{/if}
     </div>
     <dialog class="confirm" bind:this={sortDialog} aria-labelledby="sort-title">
       <h2 id="sort-title">Sort by priority {snap.demo ? "in the demo backlog" : "in Jira"}?</h2>

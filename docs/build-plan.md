@@ -281,11 +281,11 @@ Cases: SP-01 to SP-07.
 
 Design: "Editing a ticket from the room". Asked for in issue #62; the owner decided on 2026-12-15: facilitators edit; the description in Markdown, warning and asking before a save would lose formatting Markdown cannot hold; the priority too; comments; shipped with sorting by priority in 2.0.0, so owners connect Jira again once.
 
-- [ ] Markdown from Jira's rendered descriptions, and Markdown to Atlassian Document Format
-- [ ] Save the description, priority and a comment through the room's Jira connection
-- [ ] Edit in Jira in the facilitator panel, with the warning before a lossy save
-- [ ] Demo rooms edit their own copy
-- [ ] The new scopes in the guides
+- [x] Markdown from Jira's rendered descriptions, and Markdown to Atlassian Document Format
+- [x] Save the description, priority and a comment through the room's Jira connection
+- [x] Edit in Jira in the facilitator panel, with the warning before a lossy save
+- [x] Demo rooms edit their own copy
+- [x] The new scopes in the guides
 - [ ] Check on a real ticket (TE-10)
 
 Cases: TE-01 to TE-10.

@@ -533,7 +533,7 @@
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
             </button>
           </div>
-          <FacilitatorPanel {snap} {remaining} send={(m) => room?.send(m)} docked />
+          <FacilitatorPanel {snap} {remaining} {room} send={(m) => room?.send(m)} docked />
         </dialog>
       {/if}
     {:else if snap && room && !room.ended}
@@ -586,7 +586,7 @@
           {/if}
         </div>
         {#if isFacilitator}
-          <FacilitatorPanel {snap} {remaining} send={(m) => room?.send(m)} />
+          <FacilitatorPanel {snap} {remaining} {room} send={(m) => room?.send(m)} />
         {/if}
       </main>
     {/if}

@@ -111,6 +111,20 @@ export interface Snapshot {
   demo?: boolean; // a demo room: bots, a made-up backlog, anyone facilitates
   demo_idle_seconds?: number; // a demo room ends after this long with nobody in it
   summary?: SummaryEntry[]; // facilitators only
+  edit?: TicketEdit; // facilitators only: what Edit in Jira starts from
+}
+
+/** The current ticket as the Edit in Jira dialog starts from it. */
+export interface TicketEdit {
+  key: string;
+  markdown: string;
+  lost: string[]; // what Markdown cannot hold, such as "a table"
+  priority_id: string | null;
+}
+
+export interface Priority {
+  id: string;
+  name: string;
 }
 
 export interface ServerError {
@@ -125,7 +139,8 @@ export type ServerMessage =
   | { type: "check_in" }
   | { type: "moved"; slug: string }
   | { type: "deleted" }
-  | { type: "notice"; message: string };
+  | { type: "notice"; message: string }
+  | { type: "edit_options"; priorities: Priority[]; error: string | null };
 
 export interface Player {
   id: string;
