@@ -483,7 +483,7 @@
             {#if snap.backlog.state === "error"}<p class="note">{snap.backlog.message}</p>{/if}
           </section>
         {:else if snap.ticket}
-          <TicketCard ticket={snap.ticket} queue={snap.queue} />
+          <TicketCard ticket={snap.ticket} queue={snap.queue} {snap} {room} />
         {:else}
           <section class="panel" aria-label="Current ticket" data-tour="ticket">
             <h1 class="done">All tickets in the queue are done.</h1>
@@ -561,7 +561,7 @@
               {/if}
             </section>
           {:else if snap.ticket}
-            <TicketCard ticket={snap.ticket} queue={snap.queue} />
+            <TicketCard ticket={snap.ticket} queue={snap.queue} {snap} {room} />
           {:else}
             <section class="panel" aria-label="Current ticket" data-tour="ticket">
               <h1 class="done">All tickets in the queue are done.</h1>
