@@ -247,7 +247,8 @@ session began, and **Backlog**, the same for the whole backlog.
 | **×** on a player's card | Removes that player from the table, for a duplicate or someone who left. They can join again. |
 | **Up next** | The next five tickets. Choose one to go straight to it. |
 | **Sort by priority** | Reorders the room's tickets in Jira by priority, highest first. See [Sorting by priority](#sorting-by-priority). |
-| **Edit in Jira** | Changes the current ticket's description or priority, or adds a comment, in Jira. Only when the owner has turned it on. See [Editing a ticket](#editing-a-ticket). |
+| **Edit in Jira** | Changes the current ticket's description or priority in Jira. Only when the owner has turned it on. See [Editing a ticket](#editing-a-ticket). |
+| **Comment in Jira** | Adds a comment to the current ticket in Jira, leaving everything else as it is. Shown with Edit in Jira. |
 | **Copy summary** / **Download CSV** | This session's tickets, points and vote counts. See below. |
 
 A typical round: start the countdown, wait for the votes, choose **Reveal cards**, talk about
@@ -326,7 +327,8 @@ before it can sort.
 ### Editing a ticket
 
 **Edit in Jira**, in the facilitator panel, changes the current ticket in Jira itself: its
-description, its priority, and a new comment. It is off until the room's owner turns on
+description and its priority. **Comment in Jira**, next to it, adds a comment and changes nothing
+else. Both are off until the room's owner turns on
 **Edit tickets in Jira** in Room settings; only the owner can change that switch. It works at any point of a round, and the round
 carries on. Players see the new description and priority as soon as Jira accepts them; the
 queue keeps its order, even when the priority changes.
@@ -337,7 +339,7 @@ code blocks between ```` ``` ```` lines, and `---` for a rule. A new line is a l
 GitHub. Markdown cannot hold everything Jira can: tables, images, text colours, underline,
 superscript, subscript, panels and mentions. When the description has any of these, the dialog
 says so, and saving a changed description asks first, naming what would be lost. Jira keeps the
-old description in the ticket's history. Changing only the priority, or only adding a comment,
+old description in the ticket's history. Changing only the priority, or adding a comment,
 leaves the description alone.
 
 A room connected to Jira before version 2.0.0 must be connected again by its owner or a

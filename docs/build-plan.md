@@ -286,7 +286,8 @@ Design: "Editing a ticket from the room". Asked for in issue #62; the owner deci
 - [x] Edit in Jira in the facilitator panel, with the warning before a lossy save
 - [x] Demo rooms edit their own copy
 - [x] The new scopes in the guides
+- [x] Comment in Jira, its own button, and no comment box in Edit in Jira (owner's decision, 2026-12-16)
 - [x] Edit tickets in Jira, a room setting only the owner changes, off by default (owner's decision, 2026-12-15)
 - [ ] Check on a real ticket (TE-10)
 
-Cases: TE-01 to TE-13.
+Cases: TE-01 to TE-14.

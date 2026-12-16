@@ -2,8 +2,8 @@
   import type { RoomConnection } from "../lib/room.svelte";
   import type { Snapshot } from "../lib/types";
 
-  // Edit in Jira: the current ticket's description (Markdown), priority and a new comment
-  // (design.md, "Editing a ticket from the room"). The server checks everything again.
+  // Edit in Jira: the current ticket's description (Markdown) and priority (design.md, "Editing a
+  // ticket from the room"); CommentTicket adds a comment. The server checks everything again.
   let { snap, room }: { snap: Snapshot; room: RoomConnection } = $props();
 
   let dialog = $state<HTMLDialogElement | null>(null);
@@ -13,7 +13,6 @@
   let originalPriority = $state<string | null>(null);
   let description = $state("");
   let priority = $state("");
-  let comment = $state("");
   let askLoss = $state(false); // the second step: saving drops what Markdown cannot hold
   let problem = $state<string | null>(null);
   let pending = $state(false);
@@ -35,7 +34,6 @@
     lost = edit.lost;
     originalPriority = edit.priority_id;
     priority = edit.priority_id ?? "";
-    comment = "";
     askLoss = false;
     problem = null;
     pending = false;
@@ -49,7 +47,6 @@
     const describing = description !== original;
     if (describing) message.description = description;
     if (priority && priority !== (originalPriority ?? "")) message.priority_id = priority;
-    if (comment.trim()) message.comment = comment;
     if (Object.keys(message).length === 2) {
       problem = "Nothing changed.";
       return;
@@ -82,7 +79,7 @@
   class="btn"
   type="button"
   disabled={!snap.ticket}
-  title="Change this ticket's description or priority, or comment on it, in {where}"
+  title="Change this ticket's description or priority in {where}"
   onclick={start}>Edit in Jira</button
   >{/if}
 <dialog class="edit" bind:this={dialog} aria-labelledby="edit-title">
@@ -119,10 +116,6 @@
       This description has formatting Markdown cannot hold: {lostText}. Changing it drops them.
     </p>
   {/if}
-  <label class="field">
-    <span>Add a comment</span>
-    <textarea rows="3" bind:value={comment} disabled={askLoss}></textarea>
-  </label>
   {#if problem}
     <p class="warning" role="alert">{problem}</p>
   {/if}

@@ -1,4 +1,4 @@
-"""Editing a ticket from the room in a real browser: cases TE-08 and TE-13."""
+"""Editing a ticket from the room in a real browser: cases TE-08, TE-13 and TE-14."""
 
 import json
 
@@ -32,9 +32,10 @@ def test_te08_a_facilitator_edits_the_ticket_and_everyone_sees_it(table):
     description = dialog.get_by_label("Description")
     expect(description).not_to_have_value("")
 
+    expect(dialog.get_by_label("Add a comment")).to_have_count(0)  # TE-14: its own button
+
     priority.select_option(label="Highest")
     description.fill("Show the **order number** first.\n- items\n- delivery window")
-    dialog.get_by_label("Add a comment").fill("Agreed in refinement")
     dialog.get_by_role("button", name="Save in Jira").click()
 
     expect(dialog).to_be_hidden()
@@ -43,6 +44,31 @@ def test_te08_a_facilitator_edits_the_ticket_and_everyone_sees_it(table):
         card = seat.page.locator("strong", has_text="order number")
         expect(card.first).to_be_visible()
         expect(seat.page.get_by_text("Highest").first).to_be_visible()
+
+
+def test_te14_a_facilitator_comments_without_touching_the_ticket(tabled):
+    allow_edits(tabled)
+    fay = tabled.join("Fay", facilitator=True)
+    ana = tabled.join("Ana")
+    page = fay.page
+    expect(ana.page.get_by_role("button", name="Comment in Jira")).to_have_count(0)
+
+    page.get_by_role("button", name="Comment in Jira").click()
+    dialog = page.get_by_role("dialog", name="Comment on SHOP-134 in Jira")
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_label("Description")).to_have_count(0)
+    expect(dialog.get_by_label("Priority")).to_have_count(0)
+
+    dialog.get_by_role("button", name="Add comment").click()
+    expect(dialog.get_by_role("alert")).to_have_text("Write a comment first.")
+
+    dialog.get_by_label("Comment").fill("Agreed in refinement")
+    dialog.get_by_role("button", name="Add comment").click()
+    # The description keeps the table Markdown cannot hold: no question about losing it.
+    expect(dialog).to_be_hidden()
+    expect(page.get_by_role("status").filter(has_text="Saved in Jira.")).to_be_visible()
+    expect(page.locator("table")).to_be_visible()
+    expect(page.get_by_text("Medium").first).to_be_visible()
 
 
 def with_a_table() -> list[dict]:
@@ -86,6 +112,7 @@ def test_te13_the_owner_turns_editing_on_in_room_settings(table):
     fay = table.join("Fay", facilitator=True)
     expect(fay.page.get_by_text("Facilitator controls")).to_be_visible()
     expect(fay.page.get_by_role("button", name="Edit in Jira")).to_have_count(0)
+    expect(fay.page.get_by_role("button", name="Comment in Jira")).to_have_count(0)
 
     settings = table.owner.new_page()
     settings.goto(f"{table.url}/settings")
@@ -98,6 +125,7 @@ def test_te13_the_owner_turns_editing_on_in_room_settings(table):
 
     # The live room shows it at once, without a reload.
     expect(fay.page.get_by_role("button", name="Edit in Jira")).to_be_visible()
+    expect(fay.page.get_by_role("button", name="Comment in Jira")).to_be_visible()
 
 
 def test_te13_a_co_owner_sees_the_switch_but_cannot_change_it(table):
