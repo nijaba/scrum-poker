@@ -239,7 +239,7 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 | TE-09 | A demo room edits a ticket | Its sample ticket changes; the comment stays in memory; nothing is sent anywhere | Unit |
 | TE-11 | The Edit tickets in Jira setting | Off for a new room and for a room stored before it existed; the owner turns it on and off; a co-owner's save that changes it is refused, one that leaves it as it is goes through; a demo room starts with it on | Integration |
 | TE-12 | Editing while the setting is off | Edit commands are refused and nothing is sent to Jira; facilitator snapshots carry no edit; turning it on reaches the live room at once | Integration |
-| TE-13 | The setting in the browser | The owner turns it on in Room settings and Edit in Jira appears in the panel; a co-owner sees the switch disabled; with it off the panel has no Edit in Jira | E2E |
+| TE-13 | The setting in the browser | The owner turns it on in Room settings and Edit in Jira and Comment in Jira appear under the ticket's description; a co-owner sees the switch disabled; with it off neither shows | E2E |
 | TE-14 | A facilitator comments from Comment in Jira | The dialog has only a comment box and refuses an empty one; saving adds the comment and leaves the description, even one Markdown cannot hold, and the priority as they were; Edit in Jira has no comment box; players see neither button | E2E |
 | TE-10 | Edit a real ticket | Jira shows the new description, priority and comment, by the connected account; a description with a table warns before saving | Sandbox |
 
@@ -395,6 +395,7 @@ The always-on-top window is checked by hand. Its content is automated through th
 | TR-10 | The owner opens a new room's settings page and takes its tour | It starts with the setup checklist, then the six sections; the Delegates step covers Make owner… | E2E |
 | GS-01 | The owner sets up a new room from its settings page | The checklist shows Connect Jira, Choose the board, Preview the queue, Add a delegate (optional) and Share the room link; each ticks as it is done, and once Jira and the board are saved it says the room is ready | E2E |
 | GS-02 | Open the settings of a room that already has Jira and a board | No checklist | E2E |
+| TR-11 | The tour offer is left unanswered | Still offered six days after it was first shown; past a week it is gone for good and Tour still starts the tour; the settings page's offer does the same; a demo room, which hides the note, starts no week | E2E |
 | TR-07 | Take each tour with a screen reader, in dark mode and with reduced motion | Captions are read, nothing animates, the outline and caption are clear in both themes | Manual |
 
 ## Guide pictures

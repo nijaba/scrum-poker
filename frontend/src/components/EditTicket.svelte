@@ -76,7 +76,7 @@
 </script>
 
 {#if snap.edit}<button
-  class="btn"
+  class="btn btn-small"
   type="button"
   disabled={!snap.ticket}
   title="Change this ticket's description or priority in {where}"

@@ -3,8 +3,6 @@
   import { downloadCsv, summaryText } from "../lib/summary";
   import type { RoomConnection } from "../lib/room.svelte";
   import type { Snapshot } from "../lib/types";
-  import CommentTicket from "./CommentTicket.svelte";
-  import EditTicket from "./EditTicket.svelte";
   import FinalPoints from "./FinalPoints.svelte";
 
   let {
@@ -130,6 +128,16 @@
         onclick={() => send({ type: "reveal" })}>Reveal cards</button
       >
     {/if}
+    <button
+      class="btn toggle"
+      type="button"
+      data-tour="auto-reveal"
+      aria-pressed={snap.auto_reveal}
+      onclick={() => send({ type: "set_auto_reveal", on: !snap.auto_reveal })}
+    >
+      <span class="switch" aria-hidden="true"></span>
+      <span>Auto-reveal when everyone has voted</span>
+    </button>
     <div class="grid" data-tour="round">
       <!-- Back and forward through the queue, side by side: « Rewind, Skip ». -->
       <button
@@ -168,7 +176,6 @@
         title="Reorder this room's tickets by priority in Jira"
         onclick={() => sortDialog?.showModal()}>Sort by priority</button
       >
-      {#if room}<EditTicket {snap} {room} /><CommentTicket {snap} {room} />{/if}
     </div>
     <dialog class="confirm" bind:this={sortDialog} aria-labelledby="sort-title">
       <h2 id="sort-title">Sort by priority {snap.demo ? "in the demo backlog" : "in Jira"}?</h2>
@@ -203,16 +210,6 @@
           : " once this ticket is done."}
       </p>
     {/if}
-    <button
-      class="btn toggle"
-      type="button"
-      data-tour="auto-reveal"
-      aria-pressed={snap.auto_reveal}
-      onclick={() => send({ type: "set_auto_reveal", on: !snap.auto_reveal })}
-    >
-      <span class="switch" aria-hidden="true"></span>
-      <span>Auto-reveal when everyone has voted</span>
-    </button>
     {#if voting && !docked}
       <button class="btn" type="button" disabled>Confirm points</button>
       <span class="note">Confirm becomes available after reveal.</span>

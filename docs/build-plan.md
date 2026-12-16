@@ -178,8 +178,9 @@ Design: "Tour". Decided by the owner on 2026-11-16: explain more in the room tou
 - [x] Show me more: a second part of the room tour, by role
 - [x] A richer settings tour
 - [x] The setup checklist on a room's settings page
+- [x] An unanswered tour offer goes away a week after it first showed (owner's decision, 2026-12-16)
 
-Cases: TR-08 to TR-10, GS-01, GS-02.
+Cases: TR-08 to TR-11, GS-01, GS-02.
 
 ## After step 6: common phone sizes
 

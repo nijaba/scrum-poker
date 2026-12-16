@@ -1,10 +1,27 @@
 <script lang="ts">
   import { points } from "../lib/format";
   import { linkify } from "../lib/links";
+  import type { RoomConnection } from "../lib/room.svelte";
+  import CommentTicket from "./CommentTicket.svelte";
+  import EditTicket from "./EditTicket.svelte";
   import LinkedText from "./LinkedText.svelte";
   import type { Snapshot, TicketView } from "../lib/types";
 
-  let { ticket, queue }: { ticket: TicketView; queue: Snapshot["queue"] } = $props();
+  // snap and room let a facilitator edit or comment on the ticket in Jira from under its
+  // description; the buttons show only when the snapshot carries `edit`.
+  let {
+    ticket,
+    queue,
+    snap = null,
+    room = null,
+  }: {
+    ticket: TicketView;
+    queue: Snapshot["queue"];
+    snap?: Snapshot | null;
+    room?: RoomConnection | null;
+  } = $props();
+
+  const editable = $derived(Boolean(snap?.edit && room));
 
   let expanded = $state(false);
   let overflowing = $state(false);
@@ -76,15 +93,24 @@
     >
       {@html ticket.description}
     </div>
-    {#if overflowing || expanded}
-      <button
-        class="more"
-        type="button"
-        aria-expanded={expanded}
-        aria-controls="ticket-description"
-        onclick={() => (expanded = !expanded)}>{expanded ? "Show less" : "Show more"}</button
-      >
-    {/if}
+  {/if}
+  {#if (ticket.description && (overflowing || expanded)) || editable}
+    <div class="foot">
+      {#if ticket.description && (overflowing || expanded)}
+        <button
+          class="more"
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="ticket-description"
+          onclick={() => (expanded = !expanded)}>{expanded ? "Show less" : "Show more"}</button
+        >
+      {/if}
+      {#if editable && snap && room}
+        <div class="jira">
+          <EditTicket {snap} {room} /><CommentTicket {snap} {room} />
+        </div>
+      {/if}
+    </div>
   {/if}
 </section>
 
@@ -185,6 +211,18 @@
     .collapsed {
       max-height: calc(2 * 1.45em);
     }
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  .jira {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
   }
   .more {
     align-self: flex-start;

@@ -46,7 +46,7 @@
 </script>
 
 {#if snap.edit}<button
-  class="btn"
+  class="btn btn-small"
   type="button"
   disabled={!snap.ticket}
   title="Add a comment to this ticket in {where}"

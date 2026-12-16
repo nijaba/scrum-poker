@@ -69,7 +69,8 @@ Facilitators also hear about Restart, Skip and Rewind, Reset room, removing a pl
 auto-reveal and sound, and the session summary.
 
 Choose **No thanks** if you'd rather explore alone; your browser remembers either answer, so
-the note doesn't come back. You can take the tour any time from **Tour** in the menu behind
+the note doesn't come back. Left unanswered, it goes away by itself a week after it first
+showed. You can take the tour any time from **Tour** in the menu behind
 your name or at the foot of the page.
 
 ### Voting
@@ -247,8 +248,8 @@ session began, and **Backlog**, the same for the whole backlog.
 | **×** on a player's card | Removes that player from the table, for a duplicate or someone who left. They can join again. |
 | **Up next** | The next five tickets. Choose one to go straight to it. |
 | **Sort by priority** | Reorders the room's tickets in Jira by priority, highest first. See [Sorting by priority](#sorting-by-priority). |
-| **Edit in Jira** | Changes the current ticket's description or priority in Jira. Only when the owner has turned it on. See [Editing a ticket](#editing-a-ticket). |
-| **Comment in Jira** | Adds a comment to the current ticket in Jira, leaving everything else as it is. Shown with Edit in Jira. |
+| **Edit in Jira**, under the ticket's description | Changes the current ticket's description or priority in Jira. Only when the owner has turned it on. See [Editing a ticket](#editing-a-ticket). |
+| **Comment in Jira**, next to it | Adds a comment to the current ticket in Jira, leaving everything else as it is. Shown with Edit in Jira. |
 | **Copy summary** / **Download CSV** | This session's tickets, points and vote counts. See below. |
 
 A typical round: start the countdown, wait for the votes, choose **Reveal cards**, talk about
@@ -326,7 +327,7 @@ before it can sort.
 
 ### Editing a ticket
 
-**Edit in Jira**, in the facilitator panel, changes the current ticket in Jira itself: its
+**Edit in Jira**, under the ticket's description, changes the current ticket in Jira itself: its
 description and its priority. **Comment in Jira**, next to it, adds a comment and changes nothing
 else. Both are off until the room's owner turns on
 **Edit tickets in Jira** in Room settings; only the owner can change that switch. It works at any point of a round, and the round
