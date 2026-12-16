@@ -273,7 +273,7 @@ Design: "Sorting by priority". Asked for in issue #63; the owner decided on 2026
 - [x] Sort by priority in the facilitator panel, with the warning
 - [x] Demo rooms sort their own copy
 - [x] The new scope in the guides, with what self-hosters must do before upgrading
-- [ ] Check on a real board (SP-07)
+- [x] Check on a real board (SP-07)
 
 Cases: SP-01 to SP-07.
 
@@ -287,6 +287,6 @@ Design: "Editing a ticket from the room". Asked for in issue #62; the owner deci
 - [x] Demo rooms edit their own copy
 - [x] The new scopes in the guides
 - [x] Edit tickets in Jira, a room setting only the owner changes, off by default (owner's decision, 2026-12-15)
-- [ ] Check on a real ticket (TE-10)
+- [x] Check on a real ticket (TE-10)
 
 Cases: TE-01 to TE-13.
