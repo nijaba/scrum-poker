@@ -1,8 +1,12 @@
 <script lang="ts">
   /** The once-only offer of the page's tour, under the header. design.md, "Tour". */
-  import { declineTour, startTour, tour } from "../lib/tour.svelte";
+  import { declineTour, offerShown, startTour, tour } from "../lib/tour.svelte";
 
   let { text }: { text: string } = $props();
+
+  $effect(() => {
+    if (tour.offered) offerShown();
+  });
 </script>
 
 {#if tour.offered}

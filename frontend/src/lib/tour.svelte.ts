@@ -18,6 +18,10 @@ export type Tour = { steps: TourStep[]; more?: TourStep[] };
 export type TourKey = "room" | "settings";
 
 const storageKey = (key: TourKey) => `scrum-poker-tour-${key}`;
+const offeredKey = (key: TourKey) => `scrum-poker-tour-${key}-offered`;
+
+/** An offer nobody answers goes away this long after it was first shown. */
+export const OFFER_LASTS_MS = 7 * 24 * 60 * 60 * 1000;
 
 function seen(key: TourKey): boolean {
   try {
@@ -48,11 +52,38 @@ export const tour = $state({
   at: 0,
 });
 
+/** Whether to offer the tour: not once answered, nor a week after the offer was first shown
+ * unanswered, which then counts as No thanks. */
+function stillOffered(key: TourKey): boolean {
+  if (seen(key)) return false;
+  try {
+    const first = Number(localStorage.getItem(offeredKey(key)));
+    if (!first || Date.now() - first <= OFFER_LASTS_MS) return true;
+    markSeen(key);
+    return false;
+  } catch {
+    return false; // storage refused: never nag
+  }
+}
+
+/** The offer is on screen: date its first showing, where the week starts. TourOffer calls
+ * this, so a page that has a tour but hides the offer (a demo room) starts no week. */
+export function offerShown(): void {
+  if (!tour.key || !tour.offered) return;
+  try {
+    if (!localStorage.getItem(offeredKey(tour.key))) {
+      localStorage.setItem(offeredKey(tour.key), String(Date.now()));
+    }
+  } catch {
+    // storage refused
+  }
+}
+
 /** The page has a tour. Returns the function that withdraws it. */
 export function offerTour(key: TourKey, steps: () => Tour): () => void {
   tour.key = key;
   tour.steps = steps;
-  tour.offered = !seen(key);
+  tour.offered = stillOffered(key);
   return () => {
     if (tour.key !== key) return;
     tour.key = null;

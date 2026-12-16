@@ -69,7 +69,8 @@ Facilitators also hear about Restart, Skip and Rewind, Reset room, removing a pl
 auto-reveal and sound, and the session summary.
 
 Choose **No thanks** if you'd rather explore alone; your browser remembers either answer, so
-the note doesn't come back. You can take the tour any time from **Tour** in the menu behind
+the note doesn't come back. Left unanswered, it goes away by itself a week after it first
+showed. You can take the tour any time from **Tour** in the menu behind
 your name or at the foot of the page.
 
 ### Voting

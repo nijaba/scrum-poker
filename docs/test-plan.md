@@ -395,6 +395,7 @@ The always-on-top window is checked by hand. Its content is automated through th
 | TR-10 | The owner opens a new room's settings page and takes its tour | It starts with the setup checklist, then the six sections; the Delegates step covers Make owner… | E2E |
 | GS-01 | The owner sets up a new room from its settings page | The checklist shows Connect Jira, Choose the board, Preview the queue, Add a delegate (optional) and Share the room link; each ticks as it is done, and once Jira and the board are saved it says the room is ready | E2E |
 | GS-02 | Open the settings of a room that already has Jira and a board | No checklist | E2E |
+| TR-11 | The tour offer is left unanswered | Still offered six days after it was first shown; past a week it is gone for good and Tour still starts the tour; the settings page's offer does the same; a demo room, which hides the note, starts no week | E2E |
 | TR-07 | Take each tour with a screen reader, in dark mode and with reduced motion | Captions are read, nothing animates, the outline and caption are clear in both themes | Manual |
 
 ## Guide pictures

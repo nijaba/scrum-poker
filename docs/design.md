@@ -340,7 +340,7 @@ Every page has a light and a dark palette. By default the app follows the device
 
 A short guided tour explains the room to whoever opens it, and the settings page to the owner and co-owners.
 
-- **Offered once.** The first time someone is in a room, a note under the header offers **Take the tour** or **No thanks**. Either answer is kept in the browser (`localStorage`), so the note does not come back. A first visit to the settings page offers that page's tour the same way, kept separately.
+- **Offered once.** The first time someone is in a room, a note under the header offers **Take the tour** or **No thanks**. Either answer is kept in the browser (`localStorage`), so the note does not come back. A note left unanswered keeps coming back until a week after it was first shown, then counts as No thanks (owner's decision, 2026-12-16); the browser keeps the date of that first showing, and a demo room, which hides the note, starts no week. A first visit to the settings page offers that page's tour the same way, kept separately.
 - **In demo rooms**, the demo banner offers **Take the tour** every time instead (see "Demo rooms").
 - **On demand.** **Tour** in the room menu and in the footer of the room and settings pages starts the tour again at any time.
 - **By role.** Everyone sees the ticket, the table, their cards, what the reveal shows, and the menu. A facilitator also sees Reveal cards with the other controls, the final points and Confirm, the countdown, and Up next with the session summary; on a phone the dock and the **⋯** sheet stand in for the panel. The owner and co-owners also hear where Room settings is.

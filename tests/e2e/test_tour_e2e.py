@@ -1,4 +1,4 @@
-"""The tour of the room and of the settings page. Cases TR-01 to TR-06 and TR-08 to TR-10."""
+"""The tour of the room and of the settings page. Cases TR-01 to TR-06 and TR-08 to TR-11."""
 
 import re
 
@@ -121,6 +121,64 @@ def test_tr01_the_offer_shows_once_and_no_thanks_keeps_it_away(fresh_table):
     expect(offer(page)).to_have_count(0)
     # On demand it is still there.
     expect(page.get_by_role("contentinfo").get_by_role("button", name="Tour")).to_be_visible()
+
+
+DAY_MS = 24 * 60 * 60 * 1000
+
+
+def offered_days_ago(page, key, days):
+    """Move the date the offer was first shown back by some days, as if time had passed."""
+    page.evaluate(
+        "([key, ms]) => localStorage.setItem(key, String(Date.now() - ms))",
+        [f"scrum-poker-tour-{key}-offered", days * DAY_MS],
+    )
+
+
+def test_tr11_an_unanswered_offer_goes_away_after_a_week(fresh_table):
+    ana = fresh_table.join("Ana")
+    page = ana.page
+    expect(offer(page)).to_be_visible()
+    first = page.evaluate("localStorage.getItem('scrum-poker-tour-room-offered')")
+    assert first and first.isdigit(), first
+
+    # Six days on and still unanswered: it is still offered, from the same first date.
+    offered_days_ago(page, "room", 6)
+    page.reload()
+    expect(players(page)).to_have_count(1)
+    expect(offer(page)).to_be_visible()
+
+    # Past a week: gone for good, as if declined, and Tour still starts it.
+    offered_days_ago(page, "room", 8)
+    page.reload()
+    expect(players(page)).to_have_count(1)
+    expect(offer(page)).to_have_count(0)
+    assert page.evaluate("localStorage.getItem('scrum-poker-tour-room')") == "seen"
+    page.get_by_role("contentinfo").get_by_role("button", name="Tour").click()
+    expect(caption(page).get_by_role("heading")).to_have_text(PLAYER_STEPS[0])
+
+
+def test_tr11_a_demo_room_starts_no_week(browser, server):
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(server)
+    page.get_by_role("button", name="Try a demo").click()
+    page.wait_for_url(re.compile(r"/r/demo-[a-z0-9]{8}$"))
+    page.get_by_label("Your name").fill("Vic")
+    page.get_by_role("button", name="Join room").click()
+    expect(page.get_by_role("note")).to_contain_text("Demo room.")
+    expect(offer(page)).to_have_count(0)
+    assert page.evaluate("localStorage.getItem('scrum-poker-tour-room-offered')") is None
+    context.close()
+
+
+def test_tr11_the_settings_offer_goes_away_after_a_week_too(fresh_table):
+    page = fresh_table.owner.new_page()
+    page.goto(f"{fresh_table.url}/settings")
+    expect(offer(page)).to_be_visible()
+    offered_days_ago(page, "settings", 8)
+    page.reload()
+    expect(page.get_by_role("button", name="Save changes")).to_be_visible()
+    expect(offer(page)).to_have_count(0)
 
 
 def test_tr02_a_player_takes_the_tour_from_the_offer(fresh_table):
