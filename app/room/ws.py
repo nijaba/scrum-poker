@@ -17,7 +17,9 @@ from app.players import COOKIE, decode_player
 from app.room.live import Connection, RoomRegistry
 
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
-MAX_MESSAGE = 16_384
+# Room for a 32,000-character description and comment, JSON-escaped, in one edit_ticket
+# (design.md, "Editing a ticket from the room"). Uvicorn has already received the message.
+MAX_MESSAGE = 200_000
 CLOSE_NO_ROOM = 4404
 
 router = APIRouter()

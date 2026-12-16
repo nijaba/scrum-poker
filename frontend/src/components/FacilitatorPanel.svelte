@@ -1,18 +1,23 @@
 <script lang="ts">
   import { clock } from "../lib/format";
   import { downloadCsv, summaryText } from "../lib/summary";
+  import type { RoomConnection } from "../lib/room.svelte";
   import type { Snapshot } from "../lib/types";
+  import EditTicket from "./EditTicket.svelte";
   import FinalPoints from "./FinalPoints.svelte";
 
   let {
     snap,
     remaining,
     send,
+    room = null,
     docked = false,
   }: {
     snap: Snapshot;
     remaining: number | null;
     send: (message: Record<string, unknown>) => void;
+    /** For Edit in Jira, which waits for the room's answer. */
+    room?: RoomConnection | null;
     /** On a phone, in the more-controls sheet: Reveal and the final points are in the dock. */
     docked?: boolean;
   } = $props();
@@ -26,6 +31,12 @@
         ? 0
         : 1,
   );
+
+  // Reloading the backlog, and sorting, which reloads it, happen between tickets.
+  const betweenTickets = $derived(
+    snap.demo || snap.queue.finished || (voting && !snap.players.some((p) => p.voted)),
+  );
+  let sortDialog = $state<HTMLDialogElement | null>(null);
 
   let seconds = $state(30);
   // Follow the room's timer setting when it changes.
@@ -145,11 +156,45 @@
       <button
         class="btn"
         type="button"
-        disabled={!snap.demo && !snap.queue.finished && !(voting && !snap.players.some((p) => p.voted))}
+        disabled={!betweenTickets}
         title="Load the backlog again, with the room's saved queue filter"
         onclick={() => send({ type: "reload_backlog" })}>Reload backlog</button
       >
+      <button
+        class="btn"
+        type="button"
+        disabled={!betweenTickets || snap.backlog.state !== "ready"}
+        title="Reorder this room's tickets by priority in Jira"
+        onclick={() => sortDialog?.showModal()}>Sort by priority</button
+      >
+      {#if room}<EditTicket {snap} {room} />{/if}
     </div>
+    <dialog class="confirm" bind:this={sortDialog} aria-labelledby="sort-title">
+      <h2 id="sort-title">Sort by priority {snap.demo ? "in the demo backlog" : "in Jira"}?</h2>
+      {#if snap.demo}
+        <p>
+          This room's tickets are reordered by priority in the demo's pretend Jira, highest first. A
+          real room does this in Jira itself, for everyone who uses the board, with no undo.
+        </p>
+      {:else}
+        <p>
+          This reorders this room's tickets in the board's backlog <strong>in Jira itself</strong>, by
+          priority, highest first. Everyone who uses the board sees the new order.
+        </p>
+        <p class="warning"><strong>There is no undo.</strong> Jira keeps no record of the old order.</p>
+      {/if}
+      <div class="confirm-actions">
+        <button class="btn" type="button" onclick={() => sortDialog?.close()}>Cancel</button>
+        <button
+          class="btn btn-primary"
+          type="button"
+          onclick={() => {
+            sortDialog?.close();
+            send({ type: "sort_by_priority" });
+          }}>{snap.demo ? "Sort the demo" : "Sort in Jira"}</button
+        >
+      </div>
+    </dialog>
     {#if snap.backlog.filter_changed}
       <p class="note" role="status">
         The queue filter changed. Reload the backlog to apply it{snap.queue.finished || (voting && !snap.players.some((p) => p.voted))
@@ -382,5 +427,39 @@
     .switch::after {
       transition: none;
     }
+  }
+  .confirm {
+    width: min(420px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .confirm::backdrop {
+    background: rgb(8 12 10 / 55%);
+  }
+  .confirm h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: 19px;
+  }
+  .confirm p {
+    margin: 0 0 10px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .confirm .warning {
+    color: var(--danger);
+  }
+  .confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .confirm-actions .btn {
+    min-height: 44px;
   }
 </style>

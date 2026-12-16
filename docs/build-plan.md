@@ -61,7 +61,7 @@ Cases: AR-01, AR-02, AR-04 to AR-13, AR-17 to AR-19 (AR-19 in the browser), UM-0
 
 Design: "Jira Cloud".
 
-- [x] Atlassian OAuth with the seven scopes, one connection per room set up by the owner; refresh tokens stored encrypted and rotated
+- [x] Atlassian OAuth with the seven scopes (eight from 2.0.0), one connection per room set up by the owner; refresh tokens stored encrypted and rotated
 - [x] Pick site and board in room settings
 - [x] Load the board backlog with paging; build the queue and backlog counters
 - [x] Leave epics, sub-tasks, started or resolved tickets and sprint tickets out of the queue and the counters
@@ -264,3 +264,29 @@ Design: "Queue filter", "Sub-tasks in place of their parent". Asked for in issue
 - [x] A sub-task's card shows "Part of" its parent, linking to it in Jira
 
 Cases: QF-13 to QF-16, DR-22.
+
+## After step 6: sorting by priority
+
+Design: "Sorting by priority". Asked for in issue #63; the owner decided on 2026-12-15: sort in Jira, after a warning that it cannot be undone; only the room's tickets, among the places they hold; Jira's own priority order, through a new scope, so this is 2.0.0; between tickets, like Reload backlog.
+
+- [x] Sort the room's tickets in Jira through the rank endpoint, in Jira's priority order
+- [x] Sort by priority in the facilitator panel, with the warning
+- [x] Demo rooms sort their own copy
+- [x] The new scope in the guides, with what self-hosters must do before upgrading
+- [ ] Check on a real board (SP-07)
+
+Cases: SP-01 to SP-07.
+
+## After step 6: editing a ticket from the room
+
+Design: "Editing a ticket from the room". Asked for in issue #62; the owner decided on 2026-12-15: facilitators edit; the description in Markdown, warning and asking before a save would lose formatting Markdown cannot hold; the priority too; comments; shipped with sorting by priority in 2.0.0, so owners connect Jira again once.
+
+- [x] Markdown from Jira's rendered descriptions, and Markdown to Atlassian Document Format
+- [x] Save the description, priority and a comment through the room's Jira connection
+- [x] Edit in Jira in the facilitator panel, with the warning before a lossy save
+- [x] Demo rooms edit their own copy
+- [x] The new scopes in the guides
+- [x] Edit tickets in Jira, a room setting only the owner changes, off by default (owner's decision, 2026-12-15)
+- [ ] Check on a real ticket (TE-10)
+
+Cases: TE-01 to TE-13.

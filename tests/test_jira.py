@@ -604,7 +604,7 @@ def test_hs05_atlassian_sign_in_returns_to_an_https_callback(settings, tmp_path)
     assert query["redirect_uri"] == ["https://poker.example.com/auth/atlassian/callback"]
     assert query["audience"] == ["api.atlassian.com"]
     assert query["prompt"] == ["consent"]
-    assert len(query["scope"][0].split()) == 7
+    assert len(query["scope"][0].split()) == 16
     assert "Secure" in start.headers["set-cookie"]
 
 

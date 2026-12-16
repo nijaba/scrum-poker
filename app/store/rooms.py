@@ -1,5 +1,6 @@
 """Room definitions in one SQLite file: slug, owner, delegates and their roles, an open
-ownership offer, scale, timer default, sound, auto-reveal, and the room's Jira connection
+ownership offer, scale, timer default, sound, auto-reveal, whether facilitators may edit
+tickets in Jira, and the room's Jira connection
 (refresh token encrypted by the caller, who connected it, site and board).
 
 The file never holds votes, results or session counters. Calls are short and
@@ -22,7 +23,7 @@ from app.room.queue_filter import QueueFilter
 from app.room.room import DEFAULT_TIMER
 from app.room.scales import Card, Scale, fibonacci, validated
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 OFFER_LIFETIME = timedelta(days=7)
 
 SCHEMA = """
@@ -73,6 +74,9 @@ UPDATE rooms SET jira_connected_by = owner_label WHERE jira_token IS NOT NULL;
 ALTER TABLE rooms ADD COLUMN offer_provider TEXT;
 ALTER TABLE rooms ADD COLUMN offer_identifier TEXT;
 ALTER TABLE rooms ADD COLUMN offer_at TEXT;
+""",
+    6: """
+ALTER TABLE rooms ADD COLUMN ticket_edits INTEGER NOT NULL DEFAULT 0;
 """,
 }
 
@@ -154,6 +158,7 @@ class RoomRecord:
     timer_seconds: float = DEFAULT_TIMER
     sound: bool = False
     auto_reveal: bool = False
+    ticket_edits: bool = False  # Edit tickets in Jira; only the owner changes it
     delegates: tuple[Delegate, ...] = ()
     jira: JiraLink = field(default_factory=JiraLink)
     queue_filter: QueueFilter = field(default_factory=QueueFilter)
@@ -236,8 +241,8 @@ class RoomStore:
                 raise SlugTaken(record.slug)
             self._db.execute(
                 "INSERT INTO rooms (slug, owner_provider, owner_subject, owner_label, scale,"
-                " timer_seconds, sound, auto_reveal, queue_filter, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " timer_seconds, sound, auto_reveal, ticket_edits, queue_filter, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     record.slug,
                     *record.owner,
@@ -246,6 +251,7 @@ class RoomStore:
                     record.timer_seconds,
                     int(record.sound),
                     int(record.auto_reveal),
+                    int(record.ticket_edits),
                     _filter_json(record.queue_filter),
                     datetime.now(UTC).isoformat(timespec="seconds"),
                 ),
@@ -261,6 +267,7 @@ class RoomStore:
         timer_seconds: float | None = None,
         sound: bool | None = None,
         auto_reveal: bool | None = None,
+        ticket_edits: bool | None = None,
         delegates: Iterable[Delegate] | None = None,
         queue_filter: QueueFilter | None = None,
     ) -> RoomRecord:
@@ -274,16 +281,18 @@ class RoomStore:
                 timer_seconds=current.timer_seconds if timer_seconds is None else timer_seconds,
                 sound=current.sound if sound is None else sound,
                 auto_reveal=current.auto_reveal if auto_reveal is None else auto_reveal,
+                ticket_edits=current.ticket_edits if ticket_edits is None else ticket_edits,
                 queue_filter=current.queue_filter if queue_filter is None else queue_filter,
             )
             self._db.execute(
                 "UPDATE rooms SET scale = ?, timer_seconds = ?, sound = ?, auto_reveal = ?,"
-                " queue_filter = ? WHERE slug = ?",
+                " ticket_edits = ?, queue_filter = ? WHERE slug = ?",
                 (
                     _scale_json(new.scale),
                     new.timer_seconds,
                     int(new.sound),
                     int(new.auto_reveal),
+                    int(new.ticket_edits),
                     _filter_json(new.queue_filter),
                     slug,
                 ),
@@ -470,6 +479,7 @@ class RoomStore:
             "SELECT slug, owner_provider, owner_subject, owner_label, scale, timer_seconds, sound, "
             + ", ".join(JIRA_COLUMNS)
             + ", auto_reveal, queue_filter, offer_provider, offer_identifier, offer_at"
+            + ", ticket_edits"
             + " FROM rooms WHERE slug = ?",
             (slug,),
         ).fetchone()
@@ -496,6 +506,7 @@ class RoomStore:
             jira=JiraLink(*row[7:15]),
             auto_reveal=bool(row[15]),
             queue_filter=_filter_from_json(row[16]),
+            ticket_edits=bool(row[20]),
             offer=offer,
         )
 

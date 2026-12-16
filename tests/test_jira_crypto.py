@@ -46,7 +46,7 @@ def test_localhost_generates_a_key_with_a_warning(caplog):
     assert "TOKEN_ENCRYPTION_KEY" in caplog.text
 
 
-def test_atlassian_scopes_are_the_seven_in_the_design():
+def test_atlassian_scopes_are_the_sixteen_in_the_design():
     settings = Settings.from_env({"ATLASSIAN_CLIENT_ID": "id", "ATLASSIAN_CLIENT_SECRET": "s"})
     assert settings.atlassian.scope.split() == [
         "read:board-scope:jira-software",
@@ -54,6 +54,15 @@ def test_atlassian_scopes_are_the_seven_in_the_design():
         "read:project:jira",
         "read:issue-details:jira",
         "write:issue:jira-software",
+        "read:priority:jira",
+        "write:issue:jira",
+        "write:comment:jira",
+        "read:comment:jira",
+        "read:comment.property:jira",
+        "read:group:jira",
+        "read:project-role:jira",
+        "read:user:jira",
+        "read:avatar:jira",
         "read:me",
         "offline_access",
     ]

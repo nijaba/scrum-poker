@@ -46,6 +46,17 @@ ATLASSIAN_SCOPES = (
     "read:project:jira",
     "read:issue-details:jira",
     "write:issue:jira-software",
+    "read:priority:jira",  # from 2.0.0: sorting by priority, and the edit dialog
+    # From 2.0.0, editing a ticket from the room: its description and priority, then a
+    # comment. Jira's Add comment call also asks for the read scopes after it.
+    "write:issue:jira",
+    "write:comment:jira",
+    "read:comment:jira",
+    "read:comment.property:jira",
+    "read:group:jira",
+    "read:project-role:jira",
+    "read:user:jira",
+    "read:avatar:jira",
     "read:me",
     "offline_access",
 )

@@ -15,8 +15,13 @@ from collections.abc import Callable
 from typing import Any
 
 from app.jira.jql_subset import FIELDS_TEXT, jql_matcher
+from app.jira.markdown import from_html, to_html
 from app.room.ports import BacklogError
+from app.room.priority_sort import moved, sorted_order
 from app.room.queue_filter import QueueFilter, in_parents_place
+
+# Jira's standard priorities, highest first: the demo's pretend Jira uses no others.
+STANDARD_PRIORITIES = {"Highest": 0, "High": 1, "Medium": 2, "Low": 3, "Lowest": 4}
 
 SAMPLE_BACKLOG = [
     {
@@ -258,6 +263,7 @@ class DemoBacklog:
         self.current_filter = current_filter
         self.tickets = copy.deepcopy(SAMPLE_BACKLOG)
         self.writes: list[tuple[str, float]] = []
+        self.comments: list[tuple[str, str]] = []  # kept, never shown: nothing leaves the server
 
     def backlog(self, chosen: QueueFilter) -> list[dict[str, Any]]:
         """The tickets the filter takes, in rank order, as the room expects them. Tickets that
@@ -290,10 +296,30 @@ class DemoBacklog:
                 else None
             )
             shown["status"] = ticket.get("status", "To Do")
-            shown["description"] = f"<p>{html.escape(ticket.get('description') or '')}</p>"
+            if "markdown" in ticket:  # edited in this demo room
+                shown["description"] = to_html(ticket["markdown"])
+                shown["markdown"], shown["lost"] = ticket["markdown"], []
+            else:
+                shown["description"] = f"<p>{html.escape(ticket.get('description') or '')}</p>"
+                shown["markdown"], shown["lost"] = from_html(shown["description"])
+            shown["priority_id"] = _priority_id(ticket.get("priority"))
             shown["url"] = None
             found.append(shown)
         return in_parents_place(order, found, listed)
+
+    def sort(self, chosen: QueueFilter) -> int:
+        """Sort the tickets this filter takes by Jira's standard priorities, among the places
+        they hold, as a real room does in Jira; say how many moved."""
+        order = [t["key"] for t in self.tickets]
+        taken = {t["key"] for t in self.backlog(chosen) if not t.get("parent")}
+        priority = {t["key"]: t.get("priority") for t in self.tickets}
+        new = sorted_order(order, taken, lambda k: STANDARD_PRIORITIES.get(priority[k], 99))
+        by_key = {t["key"]: t for t in self.tickets}
+        self.tickets = [by_key[k] for k in new]
+        return moved(order, new)
+
+    async def sort_by_priority(self, slug: str) -> int:
+        return self.sort(self.current_filter())
 
     async def load_backlog(self, slug: str) -> list[dict[str, Any]]:
         return self.backlog(self.current_filter())
@@ -303,3 +329,32 @@ class DemoBacklog:
         for ticket in self.tickets:
             if ticket["key"] == ticket_key:
                 ticket["story_points"] = points
+
+    async def priorities(self, slug: str) -> list[dict[str, str]]:
+        return [{"id": _priority_id(name), "name": name} for name in STANDARD_PRIORITIES]
+
+    async def edit_ticket(
+        self,
+        slug: str,
+        key: str,
+        *,
+        description: str | None = None,
+        priority_id: str | None = None,
+        comment: str | None = None,
+    ) -> None:
+        names = {_priority_id(name): name for name in STANDARD_PRIORITIES}
+        for ticket in self.tickets:
+            if ticket["key"] != key:
+                continue
+            if description is not None:
+                ticket["markdown"] = description
+            if priority_id is not None and priority_id in names:
+                ticket["priority"] = names[priority_id]
+        if comment is not None:
+            self.comments.append((key, comment))
+
+
+def _priority_id(name: str | None) -> str | None:
+    """Jira's ids for its standard priorities: Highest is 1, Lowest 5."""
+    names = list(STANDARD_PRIORITIES)
+    return str(names.index(name) + 1) if name in names else None

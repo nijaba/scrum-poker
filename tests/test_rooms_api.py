@@ -424,6 +424,7 @@ def test_pk05_the_file_holds_no_votes_results_or_counters(client, settings):
         "offer_provider",
         "offer_identifier",
         "offer_at",
+        "ticket_edits",
     }
     dump = "\n".join(db.iterdump())
     db.close()

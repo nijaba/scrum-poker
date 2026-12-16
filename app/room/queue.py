@@ -40,6 +40,10 @@ class Ticket:
     url: str | None = None
     reporter: str | None = None  # display name, when Jira gives one
     parent: tuple[str, str, str | None] | None = None  # a sub-task's parent: key, summary, url
+    priority_id: str | None = None
+    # For editing in Jira: the description as Markdown, and what Markdown could not hold.
+    markdown: str = ""
+    lost: tuple[str, ...] = ()
 
     @staticmethod
     def from_dict(data: dict[str, Any]) -> Ticket:
@@ -57,6 +61,9 @@ class Ticket:
             rank=data.get("rank"),
             url=data.get("url"),
             parent=_parent(data.get("parent")),
+            priority_id=None if data.get("priority_id") is None else str(data["priority_id"]),
+            markdown=data.get("markdown") or "",
+            lost=tuple(data.get("lost") or ()),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -227,6 +234,11 @@ class Queue:
             elif ticket.story_points is not None:
                 count, points = count + 1, points + ticket.story_points
         return {"estimated": count, "total": len(self.backlog), "points": number(points)}
+
+    def replace(self, ticket: Ticket) -> None:
+        """Put an edited ticket where the one with its key is. Its result stays."""
+        self.tickets = [ticket if t.key == ticket.key else t for t in self.tickets]
+        self.backlog = [ticket if t.key == ticket.key else t for t in self.backlog]
 
     def _require_current(self) -> Ticket:
         ticket = self.current

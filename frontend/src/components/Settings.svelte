@@ -62,6 +62,7 @@
   let timer = $state(30);
   let sound = $state(false);
   let autoReveal = $state(false);
+  let ticketEdits = $state(false); // Edit tickets in Jira: only the owner changes it
   let delegates = $state<Delegate[]>([]);
   let savedDelegates = $state<Delegate[]>([]); // only a saved delegate can be offered the room
   let owner = $state("");
@@ -175,6 +176,7 @@
     timer = s.timer_seconds;
     sound = s.sound;
     autoReveal = s.auto_reveal;
+    ticketEdits = s.ticket_edits;
     delegates = s.delegates.map((d) => ({ ...d }));
     savedDelegates = s.delegates;
     owner = s.owner;
@@ -332,6 +334,7 @@
         timer_seconds: Number(timer),
         sound,
         auto_reveal: autoReveal,
+        ticket_edits: ticketEdits,
         delegates,
         queue_filter: { ...filter, jql: filter.jql.trim() },
       };
@@ -572,6 +575,27 @@
           Sessions score this board's backlog tickets that pass the queue filter below, in rank order.
           Every write goes through this connection, so Jira's history shows the account that
           connected it.
+        </span>
+      {/if}
+      {#if jira?.available}
+        <label class="check">
+          <input
+            type="checkbox"
+            bind:checked={ticketEdits}
+            disabled={!isDemo && !isOwner}
+            aria-describedby="ticket-edits-help"
+          />
+          <span>Edit tickets in Jira: facilitators can change a ticket's description and priority, and comment on it, from the room</span>
+        </label>
+        <span id="ticket-edits-help" class="text-2">
+          {#if isDemo}
+            In a real room this starts off, and only its owner can change it.
+          {:else if isOwner}
+            Off by default. Only you, the owner, can turn it on or off; edits go through this room's
+            Jira connection.
+          {:else}
+            Only the room's owner, {owner}, can turn this on or off.
+          {/if}
         </span>
       {/if}
       {#if jiraError}<p class="form-error" role="alert">{jiraError}</p>{/if}
