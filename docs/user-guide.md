@@ -246,6 +246,8 @@ session began, and **Backlog**, the same for the whole backlog.
 | **Auto-reveal when everyone has voted** | Turns the cards over by themselves once everyone at the table who is connected has voted. For this session; the owner sets the default. |
 | **×** on a player's card | Removes that player from the table, for a duplicate or someone who left. They can join again. |
 | **Up next** | The next five tickets. Choose one to go straight to it. |
+| **Sort by priority** | Reorders the room's tickets in Jira by priority, highest first. See [Sorting by priority](#sorting-by-priority). |
+| **Edit in Jira** | Changes the current ticket's description or priority, or adds a comment, in Jira. Only when the owner has turned it on. See [Editing a ticket](#editing-a-ticket). |
 | **Copy summary** / **Download CSV** | This session's tickets, points and vote counts. See below. |
 
 A typical round: start the countdown, wait for the votes, choose **Reveal cards**, talk about
@@ -422,7 +424,7 @@ each section; **Tour** at the foot of the page starts it again.
 | Section | Settings |
 | --- | --- |
 | **Room link** | The room's **Short name**. Renaming keeps the old link working: it redirects to the new one, and no other room can take the old name. |
-| **Jira Cloud** | The connection, site and board. See above. |
+| **Jira Cloud** | The connection, site and board. See above. Also **Edit tickets in Jira**, off by default: whether facilitators can edit tickets from the room. Only the owner can change it. |
 | **Queue filter** | Which backlog tickets sessions walk through. See [Queue filter](#queue-filter). |
 | **Scale** | The cards players vote with: **Fibonacci** (1, 2, 3, 5, 8, 13, 21, 34, 55, ?), **T-shirt** (XS to XXL, with the points each size confirms as, XS=1 to XXL=13) or a **Custom list** of your own cards, separated by commas. |
 | **Countdown, sound and reveal** | **Default seconds** for the countdown, whether the room's sounds play, and whether cards reveal by themselves once everyone has voted. Facilitators can change these for a running session; these are the defaults. |
@@ -523,11 +525,13 @@ Some servers offer **Try a demo** on the home page, including the online demo at
 - **Add a bot** in the banner seats another bot, up to eight. Remove one like any player.
 - **Take the tour** in the banner walks you through the room, as often as you like.
 - **Set up this room** in the banner opens the room's settings, for anyone with the link. Try
-  them as an owner would: change the scale, the countdown, sound and auto-reveal, and the queue
-  filter, with **Preview queue** showing which of the made-up tickets it would take. Save, then
+  them as an owner would: change the scale, the countdown, sound and auto-reveal, Edit tickets
+  in Jira, and the queue filter, with **Preview queue** showing which of the made-up tickets it would take. Save, then
   choose **Reload backlog** in the room to apply a new filter. Jira there is a pretend site, the
   room keeps its name, and the one delegate is a read-only sample: real delegates need a real
   room.
-- A demo room starts with Fibonacci cards, a 30-second countdown and sound on.
+- **Sort by priority** and **Edit in Jira** work on the made-up backlog, so you can try them
+  without touching a real board.
+- A demo room starts with Fibonacci cards, a 30-second countdown, sound on, and editing on.
 - The room ends after a while with nobody in it (30 minutes by default; the banner at the top says how long). Start another one any time. If every demo room is taken, the home page asks you to come back in a few minutes.
 

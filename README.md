@@ -91,7 +91,7 @@ Each needs a callback address on the public hostname. Plain `http://` callbacks 
 | Atlassian | [Atlassian developer console](https://developer.atlassian.com/console/myapps/), OAuth 2.0 (3LO) integration | `https://poker.example.com/auth/atlassian/callback` |
 
 Google and GitHub are for owners and delegates; you can enable just one. Players never sign
-in. In the Atlassian app, add the six Jira API scopes listed in `.env.example`, as granular
+in. In the Atlassian app, add the Jira API scopes listed in `.env.example`, as granular
 scopes, and set the callback under Authorization. The admin guide has the details.
 
 ### 2. Write the configuration
