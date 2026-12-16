@@ -3,6 +3,7 @@
   import { downloadCsv, summaryText } from "../lib/summary";
   import type { RoomConnection } from "../lib/room.svelte";
   import type { Snapshot } from "../lib/types";
+  import CommentTicket from "./CommentTicket.svelte";
   import EditTicket from "./EditTicket.svelte";
   import FinalPoints from "./FinalPoints.svelte";
 
@@ -167,7 +168,7 @@
         title="Reorder this room's tickets by priority in Jira"
         onclick={() => sortDialog?.showModal()}>Sort by priority</button
       >
-      {#if room}<EditTicket {snap} {room} />{/if}
+      {#if room}<EditTicket {snap} {room} /><CommentTicket {snap} {room} />{/if}
     </div>
     <dialog class="confirm" bind:this={sortDialog} aria-labelledby="sort-title">
       <h2 id="sort-title">Sort by priority {snap.demo ? "in the demo backlog" : "in Jira"}?</h2>
