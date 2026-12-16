@@ -1,14 +1,22 @@
-"""Editing a ticket from the room in a real browser: case TE-08."""
+"""Editing a ticket from the room in a real browser: cases TE-08 and TE-13."""
 
 import json
 
 import pytest
 from playwright.sync_api import expect
 
-from tests.e2e.conftest import BACKLOG, Table, serve
+from tests.e2e.conftest import BACKLOG, Table, serve, sign_in
+
+
+def allow_edits(table: Table, on: bool = True) -> None:
+    """The owner turns Edit tickets in Jira on, as Room settings does (TE-13 uses the page)."""
+    url = f"{table.base}/api/rooms/{table.slug}"
+    response = table.owner.request.patch(url, data={"ticket_edits": on})
+    assert response.status == 200, response.text()
 
 
 def test_te08_a_facilitator_edits_the_ticket_and_everyone_sees_it(table):
+    allow_edits(table)
     fay = table.join("Fay", facilitator=True)
     ana = table.join("Ana")
     page = fay.page
@@ -56,6 +64,7 @@ def tabled(browser, tmp_path):
 
 
 def test_te08_a_lossy_description_asks_before_saving(tabled):
+    allow_edits(tabled)
     page = tabled.join("Fay", facilitator=True).page
     page.get_by_role("button", name="Edit in Jira").click()
     dialog = page.get_by_role("dialog", name="Edit SHOP-134 in Jira")
@@ -71,3 +80,38 @@ def test_te08_a_lossy_description_asks_before_saving(tabled):
     dialog.get_by_role("button", name="Save and drop them").click()
     expect(dialog).to_be_hidden()
     expect(page.get_by_text("Sizes: see Figma.")).to_be_visible()
+
+
+def test_te13_the_owner_turns_editing_on_in_room_settings(table):
+    fay = table.join("Fay", facilitator=True)
+    expect(fay.page.get_by_text("Facilitator controls")).to_be_visible()
+    expect(fay.page.get_by_role("button", name="Edit in Jira")).to_have_count(0)
+
+    settings = table.owner.new_page()
+    settings.goto(f"{table.url}/settings")
+    switch = settings.get_by_role("checkbox", name="Edit tickets in Jira")
+    expect(switch).not_to_be_checked()
+    expect(switch).to_be_enabled()
+    switch.check()
+    settings.get_by_role("button", name="Save changes").click()
+    expect(settings.get_by_text("Saved.")).to_be_visible()
+
+    # The live room shows it at once, without a reload.
+    expect(fay.page.get_by_role("button", name="Edit in Jira")).to_be_visible()
+
+
+def test_te13_a_co_owner_sees_the_switch_but_cannot_change_it(table):
+    url = f"{table.base}/api/rooms/{table.slug}"
+    co_owner = {"provider": "google", "identifier": "delegate@example.com", "role": "co_owner"}
+    response = table.owner.request.patch(url, data={"delegates": [co_owner]})
+    assert response.status == 200, response.text()
+
+    page = table.new_context().new_page()
+    sign_in(page, table.base, "Dee Delegate")
+    page.goto(f"{table.url}/settings")
+    expect(page.get_by_role("checkbox", name="Edit tickets in Jira")).to_be_disabled()
+    expect(
+        page.get_by_text("Only the room's owner, owner@example.com, can turn this")
+    ).to_be_visible()
+    page.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_text("Saved.")).to_be_visible()  # the rest of the page still saves

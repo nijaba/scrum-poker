@@ -113,6 +113,7 @@ class DemoRooms:
             ("demo", slug),
             "Demo",
             sound=True,
+            ticket_edits=True,  # demo rooms show editing; nothing leaves the server
             jira=PRETEND_JIRA,
             delegates=(SAMPLE_DELEGATE,),
         )
@@ -215,7 +216,7 @@ async def add_bot(slug: str, request: Request) -> dict[str, str]:
 
 
 # Setting up a demo room (design.md, "Demo rooms"): anyone with the link, like the controls.
-DEMO_SETTINGS = {"scale", "timer_seconds", "sound", "auto_reveal", "queue_filter"}
+DEMO_SETTINGS = {"scale", "timer_seconds", "sound", "auto_reveal", "ticket_edits", "queue_filter"}
 
 
 def settings_view(record: RoomRecord) -> dict[str, Any]:
@@ -228,6 +229,7 @@ def settings_view(record: RoomRecord) -> dict[str, Any]:
         "timer_seconds": number(record.timer_seconds),
         "sound": record.sound,
         "auto_reveal": record.auto_reveal,
+        "ticket_edits": record.ticket_edits,
         "delegates": [d.to_dict() for d in record.delegates],
         "queue_filter": record.queue_filter.to_dict(),
         "jira": {
@@ -269,7 +271,7 @@ async def save_settings(slug: str, request: Request) -> dict[str, Any]:
         raise HTTPException(422, err.message) from None
     if "timer_seconds" in body:
         changes["timer_seconds"] = _timer(body["timer_seconds"])
-    for name in ("sound", "auto_reveal"):
+    for name in ("sound", "auto_reveal", "ticket_edits"):
         if name in body:
             if not isinstance(body[name], bool):
                 raise HTTPException(422, f"{name.replace('_', '-').capitalize()} is true or false.")

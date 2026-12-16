@@ -237,6 +237,9 @@ The cases below assume these fixtures. The fake backlog gives known counters: 4 
 | TE-07 | The connection lacks the new scopes, or Jira refuses the edit | The facilitator is told the owner must connect Jira again, or sees Jira's message; the room's ticket is unchanged | Integration |
 | TE-08 | A facilitator edits in the browser | The dialog offers Jira's priorities and the Markdown; a lossy description asks before saving; the card shows the new text and priority | E2E |
 | TE-09 | A demo room edits a ticket | Its sample ticket changes; the comment stays in memory; nothing is sent anywhere | Unit |
+| TE-11 | The Edit tickets in Jira setting | Off for a new room and for a room stored before it existed; the owner turns it on and off; a co-owner's save that changes it is refused, one that leaves it as it is goes through; a demo room starts with it on | Integration |
+| TE-12 | Editing while the setting is off | Edit commands are refused and nothing is sent to Jira; facilitator snapshots carry no edit; turning it on reaches the live room at once | Integration |
+| TE-13 | The setting in the browser | The owner turns it on in Room settings and Edit in Jira appears in the panel; a co-owner sees the switch disabled; with it off the panel has no Edit in Jira | E2E |
 | TE-10 | Edit a real ticket | Jira shows the new description, priority and comment, by the connected account; a description with a table warns before saving | Sandbox |
 
 ## Auth, rooms and delegates

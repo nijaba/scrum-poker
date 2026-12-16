@@ -220,7 +220,8 @@ above (from `write:issue:jira` to `read:avatar:jira`), to edit a ticket and comm
 the room. Before you upgrade, add them to your app in the Atlassian developer console
 (**Permissions**, Jira API, **Granular scopes**): otherwise connecting Jira fails once 2.0.0
 runs. Rooms connected before keep working; only **Sort by priority** and **Edit in Jira** ask
-their owner or a co-owner to connect Jira again, so Jira grants the new scopes.
+their owner or a co-owner to connect Jira again, so Jira grants the new scopes. Editing
+tickets is off in every room until its owner turns on **Edit tickets in Jira** in Room settings.
 
 Rooms, settings, delegates and Jira connections are kept. People in a room at the time see
 "Reconnecting…", and their page reconnects by itself once the app is back, but cards on the

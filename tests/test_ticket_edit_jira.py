@@ -6,7 +6,6 @@ from tests.identities import open_ws
 from tests.test_jira import (  # noqa: F401  (fixtures)
     ROOM,
     atlassian,
-    connect,
     facilitator,
     japp,
     jclient,
@@ -15,8 +14,15 @@ from tests.test_jira import (  # noqa: F401  (fixtures)
     state,
     until_type,
 )
+from tests.test_jira import connect as connect_jira
 
 TABLE = "<p>Intro</p><table><tr><th>A</th></tr><tr><td>1</td></tr></table>"
+
+
+def connect(app, atlassian):
+    """Connect Jira, with the owner's Edit tickets in Jira on (TE-11 and TE-12 test it off)."""
+    connect_jira(app, atlassian)
+    app.state.store.update("team-a", ticket_edits=True)
 
 
 def issue(atlassian, key):

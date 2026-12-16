@@ -1,7 +1,8 @@
 """Rooms over HTTP: create, list, read, configure, rename, delete and hand over.
 
 The owner and co-owners change settings, delegates and the short name. Only the owner
-deletes the room or offers it to a delegate, and only the offered account accepts.
+turns Edit tickets in Jira on or off, deletes the room or offers it to a delegate, and only
+the offered account accepts.
 Changes reach a live room through its command queue.
 """
 
@@ -40,7 +41,7 @@ MAX_DELEGATES = 100
 # otherwise take quadratic time on a long, crafted entry.
 MAX_IDENTIFIER = 254
 SETTINGS_FIELDS = {"slug", "scale", "timer_seconds", "sound", "auto_reveal", "delegates"}
-SETTINGS_FIELDS |= {"queue_filter"}
+SETTINGS_FIELDS |= {"queue_filter", "ticket_edits"}
 
 router = APIRouter()
 
@@ -159,6 +160,15 @@ async def update_room(slug: str, request: Request) -> dict[str, Any]:
         if not isinstance(body["auto_reveal"], bool):
             raise HTTPException(422, "Auto-reveal is true or false.")
         changes["auto_reveal"] = body["auto_reveal"]
+    if "ticket_edits" in body:
+        if not isinstance(body["ticket_edits"], bool):
+            raise HTTPException(422, "Edit tickets in Jira is true or false.")
+        if body["ticket_edits"] != record.ticket_edits:
+            if access != OWNER:
+                raise HTTPException(
+                    403, "Only the room's owner can turn Edit tickets in Jira on or off."
+                )
+            changes["ticket_edits"] = body["ticket_edits"]
     if "delegates" in body:
         changes["delegates"] = _delegates(body["delegates"])
     if "queue_filter" in body:
@@ -274,6 +284,7 @@ def view(request: Request, record: RoomRecord, access: str | None) -> dict[str, 
             "timer_seconds": number(record.timer_seconds),
             "sound": record.sound,
             "auto_reveal": record.auto_reveal,
+            "ticket_edits": record.ticket_edits,
             "delegates": [d.to_dict() for d in record.delegates],
             "queue_filter": record.queue_filter.to_dict(),
             "jira": {

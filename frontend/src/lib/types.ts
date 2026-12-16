@@ -230,6 +230,7 @@ export interface RoomSettings {
   timer_seconds: number;
   sound: boolean;
   auto_reveal: boolean;
+  ticket_edits: boolean; // Edit tickets in Jira; only the owner changes it
   delegates: Delegate[];
   queue_filter: QueueFilter;
   jira: JiraSettings;

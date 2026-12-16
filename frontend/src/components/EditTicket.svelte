@@ -78,13 +78,13 @@
   });
 </script>
 
-<button
+{#if snap.edit}<button
   class="btn"
   type="button"
-  disabled={!snap.edit || !snap.ticket}
+  disabled={!snap.ticket}
   title="Change this ticket's description or priority, or comment on it, in {where}"
   onclick={start}>Edit in Jira</button
->
+  >{/if}
 <dialog class="edit" bind:this={dialog} aria-labelledby="edit-title">
   <h2 id="edit-title">Edit {key} in {where}</h2>
   {#if moved}

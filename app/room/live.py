@@ -344,6 +344,8 @@ class LiveRoom:
             self._room.set_sound(new.sound)
         if new.auto_reveal != old.auto_reveal:
             self._room.set_auto_reveal(new.auto_reveal)
+        # A changed ticket_edits needs nothing here: the broadcast after an update shows or
+        # hides Edit in Jira, and edit commands read the record.
         if command.moved_from is not None:
             for conn in self._conns:
                 conn.send({"type": "moved", "slug": new.slug})
@@ -422,11 +424,19 @@ class LiveRoom:
             self._check_reload("Sort by priority")
             return await self._sort(conn)
         elif kind == "edit_options":
+            self._check_edits()
             await self._edit_options(conn)
             return False
         elif kind == "edit_ticket":
+            self._check_edits()
             return await self._edit(conn, data)
         return True
+
+    def _check_edits(self) -> None:
+        if not self._record.ticket_edits:
+            raise CommandError(
+                "edits_off", "The room's owner has not turned on Edit tickets in Jira."
+            )
 
     async def _load_priorities(self) -> None:
         """Jira's priorities for the edit dialog. Raise BacklogError."""
@@ -630,7 +640,7 @@ class LiveRoom:
         if role == FACILITATOR:  # the session summary is for facilitators only
             snapshot["summary"] = self._room.summary()
             ticket = self._room.queue.current
-            if ticket is not None:  # what the Edit in Jira dialog starts from
+            if ticket is not None and self._record.ticket_edits:  # Edit in Jira starts here
                 snapshot["edit"] = {
                     "key": ticket.key,
                     "markdown": ticket.markdown,

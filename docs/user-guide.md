@@ -324,7 +324,8 @@ before it can sort.
 ### Editing a ticket
 
 **Edit in Jira**, in the facilitator panel, changes the current ticket in Jira itself: its
-description, its priority, and a new comment. It works at any point of a round, and the round
+description, its priority, and a new comment. It is off until the room's owner turns on
+**Edit tickets in Jira** in Room settings; only the owner can change that switch. It works at any point of a round, and the round
 carries on. Players see the new description and priority as soon as Jira accepts them; the
 queue keeps its order, even when the priority changes.
 
