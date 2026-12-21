@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { getMe } from "../lib/api";
   import { THEMES, setTheme, theme, type Theme } from "../lib/theme.svelte";
   import { startTour, tour } from "../lib/tour.svelte";
   const SOURCE = "https://github.com/nijaba/scrum-poker";
@@ -6,6 +8,14 @@
   const WHY = `${SOURCE}/blob/main/docs/why-scrum-poker.md`;
   const VERSION = __APP_VERSION__;
   const NOTES = `${SOURCE}/releases/tag/v${VERSION}`;
+
+  // The server's privacy policy, when PRIVACY_URL is set (design.md, "Privacy link").
+  let privacy = $state<string | null>(null);
+  onMount(() => {
+    getMe()
+      .then((me) => (privacy = me.privacy_url))
+      .catch(() => {});
+  });
 </script>
 
 <footer>
@@ -17,6 +27,10 @@
   <span aria-hidden="true">·</span>
   <a href={WHY} target="_blank" rel="noopener noreferrer">Why scrum poker?</a>
   <span aria-hidden="true">·</span>
+  {#if privacy}
+    <a href={privacy} target="_blank" rel="noopener noreferrer">Privacy</a>
+    <span aria-hidden="true">·</span>
+  {/if}
   <span>Scrum poker is open source.</span>
   <a href={SOURCE} target="_blank" rel="noopener noreferrer">Source on GitHub</a>
   <a href={NOTES} target="_blank" rel="noopener noreferrer" aria-label="Version {VERSION}"

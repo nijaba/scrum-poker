@@ -63,6 +63,7 @@ def test_ar01_owner_signs_in_with_google(visitor):
         "providers": ["google", "github"],
         "demo_rooms": False,
         "tour_video": True,
+        "privacy_url": None,
     }
     assert create_room(visitor, "team-g").status_code == 201
 
@@ -92,6 +93,7 @@ def test_signed_out_cannot_create_rooms(visitor):
         "providers": ["google", "github"],
         "demo_rooms": False,
         "tour_video": True,
+        "privacy_url": None,
     }
     assert create_room(visitor, "nope").status_code == 401
 

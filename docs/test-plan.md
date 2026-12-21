@@ -414,6 +414,14 @@ The always-on-top window is checked by hand. Its content is automated through th
 | DC-02 | Build the project page with `scripts/build_site.sh` | It builds, and every local file and section the page refers to is in the build | Unit |
 | DC-03 | `scripts/ci_changes.sh` on a pull request or push | Documentation only (`docs/`, Markdown, the project page, `.claude/`, `LICENSE`) gives `code=false`; anything else, a manual run, no earlier commit or a failed comparison gives `code=true` | Unit |
 
+## Privacy link
+
+| ID | Case | Expected | Level |
+| --- | --- | --- | --- |
+| PV-01 | `PRIVACY_URL` unset, blank, an `https://` or `http://` address, or not a full web address | No link when unset or blank; the address as typed; anything else (`javascript:`, no scheme, a path, another scheme, no host, spaces) refused at start-up, naming it | Unit |
+| PV-02 | Ask `/api/me` with and without `PRIVACY_URL` | It reports the address as `privacy_url`, or `null` | Integration |
+| PV-03 | Open the home page, a room and its settings, with and without `PRIVACY_URL` | With it, the footer of each links Privacy to that address in a new tab; without it, no Privacy link | E2E |
+
 ## HTTPS
 
 | ID | Case | Expected | Level |

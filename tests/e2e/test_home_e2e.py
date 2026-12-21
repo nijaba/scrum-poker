@@ -1,8 +1,10 @@
-"""The home page in a real browser: cases HP-01 to HP-03 (design.md, "Rooms"), and VR-02."""
+"""The home page in a real browser: cases HP-01 to HP-03 (design.md, "Rooms"), VR-02 and PV-03."""
 
 from playwright.sync_api import expect
 
-from tests.e2e.conftest import sign_in
+from tests.e2e.conftest import serve, sign_in
+
+POLICY = "https://nijalabs.com/privacy/scrum-poker/"
 
 
 def no_sideways_scroll(page):
@@ -72,3 +74,30 @@ def test_vr02_the_footer_shows_the_version_and_links_to_its_notes(browser, serve
             "href", f"https://github.com/nijaba/scrum-poker/releases/tag/v{VERSION}"
         )
     page.close()
+
+
+def test_pv03_the_footer_links_the_privacy_policy_only_when_one_is_set(browser, server, tmp_path):
+    # Unset: no link on any page.
+    page = browser.new_page()
+    page.goto(server)
+    expect(page.get_by_role("contentinfo").get_by_role("link", name="Help")).to_be_visible()
+    expect(page.get_by_role("contentinfo").get_by_role("link", name="Privacy")).to_have_count(0)
+    page.close()
+
+    # Set: the sign-in page, a room and its settings all link it.
+    with serve(tmp_path, extra={"PRIVACY_URL": POLICY}) as base:
+        context = browser.new_context()
+        page = context.new_page()
+        page.goto(base)
+        footer = page.get_by_role("contentinfo")
+        expect(footer.get_by_role("link", name="Privacy")).to_have_attribute("href", POLICY)
+        sign_in(page, base, "Olive Owner")
+        page.get_by_label("Short name").fill("e2e-privacy")
+        page.get_by_role("button", name="Create room").click()
+        page.wait_for_url(f"{base}/r/e2e-privacy/settings")
+        for url in (f"{base}/r/e2e-privacy/settings", f"{base}/r/e2e-privacy"):
+            page.goto(url)
+            link = page.get_by_role("contentinfo").get_by_role("link", name="Privacy")
+            expect(link).to_have_attribute("href", POLICY)
+            expect(link).to_have_attribute("rel", "noopener noreferrer")
+        context.close()
