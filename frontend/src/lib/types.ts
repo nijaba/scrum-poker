@@ -156,6 +156,7 @@ export interface Me {
   can_create?: boolean;
   demo_rooms: boolean; // the server offers demo rooms
   tour_video: boolean; // the home page offers Watch the video (TOUR_VIDEO)
+  privacy_url: string | null; // the footer links this privacy policy (PRIVACY_URL)
 }
 
 export type Access = "owner" | "co_owner" | "delegate" | null;

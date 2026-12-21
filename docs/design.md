@@ -302,6 +302,12 @@ Room definitions persist, so the link `/r/<slug>` survives restarts. Nothing abo
 | Player name and ID | The player's cookie | Yes |
 | Votes, results, session counters | Memory | No |
 
+### Privacy link
+
+Decided by the owner on 2026-12-20. `PRIVACY_URL`, an optional setting, is the address of the privacy policy that covers this copy of the app. When it is set, the footer of every page (the home page, which is also the sign-in page, a room and its settings) shows **Privacy**, linking to it in a new tab; when it is unset there is no link, so each self-hoster points to their own policy or to none. The app does not ship a policy of its own. The server checks at start-up that the setting is a full `http://` or `https://` address and refuses anything else, naming it; `/api/me` gives it to the page as `privacy_url` (`null` when unset).
+
+The hosted service at `poker.nijalabs.com` sets it to nijalabs' policy, which states what the app stores, writes to Jira and shares. A change that stores something new, asks Jira for a new scope or write, adds a third party or analytics, or changes how long a cookie lasts needs that policy updated before it ships.
+
 ## Demo rooms
 
 Demo rooms let anyone practise, as a player or a facilitator, with no sign-in and no Jira. Each visitor gets a private room of their own, with a team of bots and a made-up backlog. They are off unless `DEMO_ROOMS=1`.

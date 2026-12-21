@@ -13,6 +13,7 @@ DEMO_ROOMS              1 to offer Try a demo on the home page
 DEMO_MAX_ROOMS          how many demo rooms may run at once (default 20)
 DEMO_IDLE_SECONDS       how long a demo room lasts with no person in it (default 1800)
 TOUR_VIDEO              0 to hide Watch the video on the home page (shown by default)
+PRIVACY_URL             a privacy policy, linked from the footer of every page (none by default)
 """
 
 from __future__ import annotations
@@ -201,6 +202,8 @@ class Settings:
     demo_idle_seconds: int = DEFAULT_DEMO_IDLE_SECONDS
     # Watch the video on the home page (design.md, "Demo rooms"). /tour.mp4 is served either way.
     tour_video: bool = True
+    # Privacy in every page footer links here; None shows no link (design.md, "Privacy link").
+    privacy_url: str | None = None
     # Proxies whose X-Forwarded-Proto and X-Forwarded-For the app believes; "*" for any.
     forwarded_allow_ips: str = DEFAULT_FORWARDED_ALLOW_IPS
 
@@ -286,10 +289,28 @@ class Settings:
             demo_max_rooms=_positive(env, "DEMO_MAX_ROOMS", DEFAULT_DEMO_MAX_ROOMS),
             demo_idle_seconds=_positive(env, "DEMO_IDLE_SECONDS", DEFAULT_DEMO_IDLE_SECONDS),
             tour_video=_switch(env, "TOUR_VIDEO", default=True),
+            privacy_url=_web_address(env, "PRIVACY_URL"),
             forwarded_allow_ips=(
                 env.get("FORWARDED_ALLOW_IPS") or DEFAULT_FORWARDED_ALLOW_IPS
             ).strip(),
         )
+
+
+def _web_address(env: Mapping[str, str], name: str) -> str | None:
+    """An optional http(s) address, as typed; None when unset."""
+    text = env.get(name, "").strip()
+    if not text:
+        return None
+    parts = urlsplit(text)
+    if (
+        parts.scheme not in ("http", "https")
+        or not parts.hostname
+        or any(c.isspace() for c in text)
+    ):
+        raise ConfigError(
+            f"{name} must be a full http(s) address, such as https://example.com/privacy."
+        )
+    return text
 
 
 def _switch(env: Mapping[str, str], name: str, *, default: bool) -> bool:

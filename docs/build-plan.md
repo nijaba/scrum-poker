@@ -292,3 +292,13 @@ Design: "Editing a ticket from the room". Asked for in issue #62; the owner deci
 - [x] Check on a real ticket (TE-10)
 
 Cases: TE-01 to TE-14.
+
+## After step 6: a privacy link
+
+Design: "Privacy link". The owner decided on 2026-12-20: an optional `PRIVACY_URL`, linked as Privacy from the footer of every page, and no link when it is unset.
+
+- [x] `PRIVACY_URL`, checked at start-up and given to the page by `/api/me`
+- [x] Privacy in the shared footer, only when it is set
+- [x] The setting in `.env.example` and the admin guide
+
+Cases: PV-01 to PV-03.

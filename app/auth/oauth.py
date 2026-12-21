@@ -171,10 +171,12 @@ async def me(request: Request) -> dict[str, Any]:
             "providers": providers,
             "demo_rooms": demo,
             "tour_video": video,
+            "privacy_url": auth.settings.privacy_url,
         }
     return {
         "demo_rooms": demo,
         "tour_video": video,
+        "privacy_url": auth.settings.privacy_url,
         "signed_in": True,
         "provider": identity.provider,
         "name": identity.name,
